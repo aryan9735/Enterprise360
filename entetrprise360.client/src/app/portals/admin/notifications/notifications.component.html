@@ -1,0 +1,214 @@
+<div class="mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <div>
+    <h1 class="page-header-title">System Broadcasts & Alerts</h1>
+    <p class="page-header-subtitle">Dispatch organization-wide announcements, role-targeted notices, and critical corporate alerts.</p>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <button class="btn btn-ent-outline" (click)="loadNotifications()" title="Reload Broadcasts">
+      <i class="bi bi-arrow-clockwise"></i> Refresh
+    </button>
+    <button class="btn btn-ent-primary" (click)="openBroadcastModal()">
+      <i class="bi bi-megaphone-fill"></i> New Broadcast
+    </button>
+  </div>
+</div>
+
+<!-- Broadcasts Main Container -->
+<div class="ent-table-container">
+  <!-- Controls Bar: Search & Filter Pills -->
+  <div class="table-controls d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <!-- Search Input -->
+    <div class="input-group" style="max-width: 360px;">
+      <span class="input-group-text"><i class="bi bi-search"></i></span>
+      <input
+        type="text"
+        class="form-control"
+        placeholder="Search broadcasts, recipients..."
+        [(ngModel)]="searchQuery"
+        (ngModelChange)="applyFilters()" />
+    </div>
+
+    <!-- Severity Filter Chips -->
+    <div class="d-flex align-items-center gap-1 flex-wrap">
+      <button
+        class="btn btn-sm"
+        [ngClass]="selectedTypeFilter === null ? 'btn-primary' : 'btn-light border'"
+        (click)="setTypeFilter(null)">
+        All ({{ notifications.length }})
+      </button>
+      <button
+        class="btn btn-sm"
+        [ngClass]="selectedTypeFilter === 1 ? 'btn-primary' : 'btn-light border'"
+        (click)="setTypeFilter(1)">
+        <i class="bi bi-info-circle me-1"></i> Info
+      </button>
+      <button
+        class="btn btn-sm"
+        [ngClass]="selectedTypeFilter === 2 ? 'btn-primary' : 'btn-light border'"
+        (click)="setTypeFilter(2)">
+        <i class="bi bi-check-circle me-1"></i> Success
+      </button>
+      <button
+        class="btn btn-sm"
+        [ngClass]="selectedTypeFilter === 3 ? 'btn-primary' : 'btn-light border'"
+        (click)="setTypeFilter(3)">
+        <i class="bi bi-exclamation-triangle me-1"></i> Warning
+      </button>
+      <button
+        class="btn btn-sm"
+        [ngClass]="selectedTypeFilter === 4 ? 'btn-primary' : 'btn-light border'"
+        (click)="setTypeFilter(4)">
+        <i class="bi bi-exclamation-octagon me-1"></i> Alert
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="spinner-container">
+    <div class="custom-spinner"></div>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!loading && filteredNotifications.length === 0" class="empty-state py-5 text-center">
+    <div class="empty-state-icon mb-3" style="font-size: 2.5rem; color: #94a3b8;">
+      <i class="bi bi-megaphone"></i>
+    </div>
+    <div class="empty-state-title fw-bold fs-5 text-dark">No Broadcasts Found</div>
+    <div class="empty-state-text text-muted small mb-3">
+      {{ notifications.length === 0 ? 'No corporate broadcasts have been dispatched yet.' : 'No notices match your active filters.' }}
+    </div>
+    <button *ngIf="notifications.length === 0" class="btn btn-ent-primary btn-sm" (click)="openBroadcastModal()">
+      <i class="bi bi-plus-lg me-1"></i> Create First Broadcast
+    </button>
+  </div>
+
+  <!-- Broadcasts List -->
+  <div *ngIf="!loading && filteredNotifications.length > 0" class="p-3">
+    <div *ngFor="let n of filteredNotifications" class="ent-notification-card">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <!-- Severity Badge -->
+          <span class="badge" [ngClass]="{
+            'bg-primary': n.type === 1,
+            'bg-success': n.type === 2,
+            'bg-warning': n.type === 3,
+            'bg-danger': n.type === 4
+          }">
+            <i class="bi" [ngClass]="{
+              'bi-info-circle-fill': n.type === 1,
+              'bi-check-circle-fill': n.type === 2,
+              'bi-exclamation-triangle-fill': n.type === 3,
+              'bi-exclamation-octagon-fill': n.type === 4
+            }"></i>
+            {{ n.type === 1 ? 'Information' : n.type === 2 ? 'Success' : n.type === 3 ? 'Warning' : 'Urgent Alert' }}
+          </span>
+
+          <!-- Title -->
+          <span class="fw-bold text-dark fs-6">{{ n.title }}</span>
+
+          <!-- Recipient Pill if Available -->
+          <span *ngIf="n.recipientName" class="badge bg-light text-secondary border">
+            <i class="bi bi-person-fill me-1"></i> To: {{ n.recipientName }}
+            <span *ngIf="n.recipientRole" class="text-muted ms-1">({{ n.recipientRole }})</span>
+          </span>
+        </div>
+
+        <div class="d-flex align-items-center gap-3">
+          <!-- Timestamp -->
+          <span class="text-muted small d-inline-flex align-items-center gap-1">
+            <i class="bi bi-clock"></i>
+            {{ n.createdAt | date:'MMM dd, yyyy • hh:mm a' }}
+          </span>
+
+          <!-- Delete Action -->
+          <button
+            class="btn btn-outline-danger btn-sm p-1"
+            style="width: 28px; height: 28px;"
+            (click)="deleteNotification(n)"
+            title="Delete Broadcast">
+            <i class="bi bi-trash"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Message Content -->
+      <p class="text-secondary small mb-2" style="line-height: 1.5; white-space: pre-wrap;">{{ n.message }}</p>
+
+      <!-- Optional Link Button -->
+      <div *ngIf="n.linkUrl">
+        <a [href]="n.linkUrl" target="_blank" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 py-1 px-2" style="font-size: 0.78rem;">
+          <i class="bi bi-box-arrow-up-right"></i> Open Link Reference
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Broadcast Modal -->
+<div *ngIf="showBroadcastModal" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom" style="max-width: 600px;">
+    <div class="modal-header-custom">
+      <div class="d-flex align-items-center gap-2">
+        <div class="metric-icon-box metric-icon-indigo" style="width: 36px; height: 36px; font-size: 1.1rem;">
+          <i class="bi bi-megaphone-fill"></i>
+        </div>
+        <h5 class="modal-title fw-bold m-0">Send Corporate Broadcast</h5>
+      </div>
+      <button type="button" class="btn-close" (click)="closeModal()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="row g-3">
+        <div class="col-md-12">
+          <label class="form-label fw-semibold">Alert Title <span class="text-danger">*</span></label>
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="formData.title"
+            placeholder="e.g., Scheduled Platform Maintenance Tonight" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label fw-semibold">Notification Message <span class="text-danger">*</span></label>
+          <textarea
+            class="form-control"
+            rows="4"
+            [(ngModel)]="formData.message"
+            placeholder="Enter announcement details, instructions, or notes for recipients..."></textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Severity / Notice Type</label>
+          <app-custom-select 
+            [options]="typeOptions" 
+            [(ngModel)]="formData.type" 
+            placeholder="Select Type">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Target Audience</label>
+          <app-custom-select 
+            [options]="targetRoleOptions" 
+            [(ngModel)]="formData.targetRole" 
+            placeholder="Select Target Role">
+          </app-custom-select>
+        </div>
+        <div class="col-md-12">
+          <label class="form-label fw-semibold">Optional Reference Link</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-link-45deg"></i></span>
+            <input
+              type="text"
+              class="form-control"
+              [(ngModel)]="formData.linkUrl"
+              placeholder="e.g., https://enterprise360.internal/docs/upgrade-guide" />
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModal()">Cancel</button>
+      <button type="button" class="btn btn-ent-primary" [disabled]="submitting" (click)="broadcastNotification()">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span>
+        <i *ngIf="!submitting" class="bi bi-send-fill me-1"></i> Dispatch Broadcast
+      </button>
+    </div>
+  </div>
+</div>

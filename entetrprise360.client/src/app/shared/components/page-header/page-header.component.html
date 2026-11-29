@@ -1,0 +1,22 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+  <div>
+    @if (category) {
+      <div class="text-uppercase fw-bold text-muted mb-1" style="font-size: 0.68rem; letter-spacing: 0.08em;">
+        {{ category }}
+      </div>
+    }
+    <h1 class="page-header-title mb-1">{{ title }}</h1>
+    @if (subtitle) {
+      <p class="page-header-subtitle mb-0">{{ subtitle }}</p>
+    }
+  </div>
+
+  @if (showAction && actionLabel) {
+    <div>
+      <button type="button" class="btn btn-ent-primary" (click)="onActionClick()">
+        <i class="bi" [ngClass]="actionIcon"></i>
+        <span>{{ actionLabel }}</span>
+      </button>
+    </div>
+  }
+</div>

@@ -1,0 +1,119 @@
+<div class="ent-select-wrapper position-relative w-100" [class.is-open]="isOpen" [class.is-disabled]="disabled" [class.size-sm]="size === 'sm'" [class.size-lg]="size === 'lg'">
+  <!-- Trigger Control -->
+  <div 
+    class="ent-select-trigger d-flex align-items-center justify-content-between"
+    [class.is-invalid]="isError"
+    [class.has-value]="value !== null && value !== undefined && value !== ''"
+    [attr.tabindex]="disabled ? -1 : 0"
+    (click)="toggleOpen()"
+    (keydown.enter)="toggleOpen()"
+    (keydown.space)="$event.preventDefault(); toggleOpen()">
+    
+    <div class="d-flex align-items-center gap-2 overflow-hidden flex-grow-1 text-truncate pe-2">
+      <!-- Selected Icon if any -->
+      @if (selectedOption?.icon) {
+        <i class="bi {{ selectedOption?.icon }} text-muted flex-shrink-0"></i>
+      }
+
+      <!-- Selected Label or Placeholder -->
+      @if (selectedLabel) {
+        <span class="ent-select-value text-truncate fw-semibold text-dark">
+          {{ selectedLabel }}
+        </span>
+      } @else {
+        <span class="ent-select-placeholder text-muted text-truncate">
+          {{ placeholder }}
+        </span>
+      }
+
+      <!-- Optional Selected Badge -->
+      @if (selectedOption?.badge) {
+        <span class="badge bg-light text-secondary border flex-shrink-0 ms-1 small">
+          {{ selectedOption?.badge }}
+        </span>
+      }
+    </div>
+
+    <!-- Actions Area: Clear + Caret -->
+    <div class="d-flex align-items-center gap-1 flex-shrink-0 ms-2">
+      @if (clearable && value !== null && value !== undefined && value !== '' && !disabled) {
+        <button 
+          type="button" 
+          class="btn btn-link btn-sm p-0 text-muted ent-select-clear-btn" 
+          title="Clear selection"
+          (click)="clearSelection($event)">
+          <i class="bi bi-x-circle-fill"></i>
+        </button>
+      }
+      <i class="bi bi-chevron-down ent-select-chevron text-muted transition-transform" [class.rotate-180]="isOpen"></i>
+    </div>
+  </div>
+
+  <!-- Floating Dropdown Menu -->
+  @if (isOpen) {
+    <div class="ent-select-dropdown position-absolute start-0 end-0 bg-white shadow-lg border rounded-3 z-3 mt-1 overflow-hidden animate-fadeIn">
+      <!-- Optional Search Bar -->
+      @if (searchable) {
+        <div class="p-2 border-bottom bg-light bg-opacity-50">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white border-end-0 text-muted ps-2 pe-1">
+              <i class="bi bi-search fs-7"></i>
+            </span>
+            <input 
+              #searchInput
+              type="text" 
+              class="form-control border-start-0 ps-1" 
+              placeholder="Search..."
+              [(ngModel)]="searchTerm"
+              (click)="$event.stopPropagation()">
+            @if (searchTerm) {
+              <button class="btn btn-sm btn-white border border-start-0 text-muted" type="button" (click)="searchTerm = ''; $event.stopPropagation()">
+                <i class="bi bi-x"></i>
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Options List -->
+      <div class="ent-select-list overflow-auto py-1" style="max-height: 240px;">
+        @for (opt of filteredOptions; track opt.value) {
+          <div 
+            class="ent-select-option px-3 py-2 cursor-pointer d-flex align-items-center justify-content-between transition-all"
+            [class.is-selected]="opt.value === value"
+            (click)="selectOption(opt, $event)">
+            
+            <div class="d-flex align-items-center gap-2 overflow-hidden flex-grow-1 pe-2">
+              @if (opt.icon) {
+                <i class="bi {{ opt.icon }} text-muted flex-shrink-0"></i>
+              }
+              <div class="text-truncate">
+                <div class="ent-option-label text-truncate" [class.fw-bold]="opt.value === value" [class.text-primary]="opt.value === value">
+                  {{ opt.label }}
+                </div>
+                @if (opt.sublabel) {
+                  <div class="ent-option-sublabel text-muted small text-truncate">
+                    {{ opt.sublabel }}
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-2">
+              @if (opt.badge) {
+                <span class="badge bg-light text-secondary border small">{{ opt.badge }}</span>
+              }
+              @if (opt.value === value) {
+                <i class="bi bi-check2 text-primary fw-bold fs-6"></i>
+              }
+            </div>
+          </div>
+        } @empty {
+          <div class="p-3 text-center text-muted small">
+            <i class="bi bi-inbox me-1"></i> No matching options
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

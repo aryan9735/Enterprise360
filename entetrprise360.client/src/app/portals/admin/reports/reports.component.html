@@ -1,0 +1,115 @@
+<div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div>
+    <h1 class="page-header-title">Enterprise Analytics & Reports</h1>
+    <p class="page-header-subtitle">Cross-departmental productivity reports, budget utilization, and task completion velocity.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-outline-primary btn-sm" (click)="exportCsv()" [disabled]="!reportData">
+      <i class="bi bi-file-earmark-spreadsheet"></i> Export CSV
+    </button>
+    <button class="btn btn-ent-outline btn-sm" (click)="loadReports()">
+      <i class="bi bi-arrow-clockwise"></i> Refresh Metrics
+    </button>
+  </div>
+</div>
+
+<div *ngIf="loading" class="spinner-container">
+  <div class="custom-spinner"></div>
+</div>
+
+<div *ngIf="!loading && reportData">
+  <!-- Chart.js Visual Reports Row -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-7">
+      <div class="ent-card h-100">
+        <div class="ent-card-header">
+          <h2 class="ent-card-title">
+            <i class="bi bi-bar-chart-fill text-success"></i> Task Completion vs. Pending by Department
+          </h2>
+        </div>
+        <div class="ent-card-body p-3" style="height: 270px;">
+          <canvas #deptTasksChart></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="ent-card h-100">
+        <div class="ent-card-header">
+          <h2 class="ent-card-title">
+            <i class="bi bi-pie-chart-fill text-indigo-600"></i> Departmental Budget Allocation
+          </h2>
+        </div>
+        <div class="ent-card-body p-3" style="height: 270px;">
+          <canvas #deptBudgetChart></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Department Performance Cards -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="ent-card h-100">
+        <div class="ent-card-header">
+          <h2 class="ent-card-title">
+            <i class="bi bi-pie-chart-fill text-primary"></i> Departmental Workload & Staffing
+          </h2>
+        </div>
+        <div class="ent-card-body p-0">
+          <div class="table-responsive">
+            <table class="table ent-table">
+              <thead>
+                <tr>
+                  <th>Department</th>
+                  <th>Staff</th>
+                  <th>Budget</th>
+                  <th>Projects</th>
+                  <th>Completion Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let d of reportData.departmentStats">
+                  <td class="fw-bold text-dark">{{ d.name }}</td>
+                  <td>{{ d.employeeCount }}</td>
+                  <td>{{ d.budget ? ('₹' + (d.budget | number)) : '₹0' }}</td>
+                  <td>{{ d.projectCount }}</td>
+                  <td>
+                    <span class="badge bg-success-subtle text-success">
+                      {{ d.completedTasks + d.pendingTasks > 0 ? ((d.completedTasks / (d.completedTasks + d.pendingTasks) * 100) | number:'1.0-0') + '%' : '100%' }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Project Health & Delivery Velocity -->
+    <div class="col-lg-6">
+      <div class="ent-card h-100">
+        <div class="ent-card-header">
+          <h2 class="ent-card-title">
+            <i class="bi bi-graph-up-arrow text-success"></i> Project Portfolio Delivery Health
+          </h2>
+        </div>
+        <div class="ent-card-body p-3">
+          <div *ngFor="let p of reportData.projectHealth" class="p-3 border rounded-3 bg-light mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="fw-bold text-dark">{{ p.name }} ({{ p.code }})</span>
+              <span class="badge bg-primary">{{ p.progressPercentage }}% Done</span>
+            </div>
+            <div class="d-flex justify-content-between text-muted small mb-2">
+              <span>Department: {{ p.department }}</span>
+              <span>Tasks: {{ p.completedTasks }}/{{ p.taskCount }}</span>
+            </div>
+            <div class="progress" style="height: 6px;">
+              <div class="progress-bar bg-success" [style.width.%]="p.progressPercentage"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

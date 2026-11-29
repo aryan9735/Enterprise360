@@ -1,0 +1,382 @@
+<div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div>
+    <h1 class="page-header-title">Enterprise Task Tracker</h1>
+    <p class="page-header-subtitle">Global oversight of all assigned work packages, priorities, and Kanban workflow.</p>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <div class="btn-group btn-group-sm" role="group">
+      <button type="button" class="btn" [ngClass]="viewMode === 'kanban' ? 'btn-primary' : 'btn-outline-secondary'" (click)="viewMode = 'kanban'">
+        <i class="bi bi-kanban me-1"></i> Kanban
+      </button>
+      <button type="button" class="btn" [ngClass]="viewMode === 'table' ? 'btn-primary' : 'btn-outline-secondary'" (click)="viewMode = 'table'">
+        <i class="bi bi-table me-1"></i> Table
+      </button>
+    </div>
+    <button class="btn btn-ent-primary" (click)="openCreateModal()">
+      <i class="bi bi-plus-square-fill"></i> New Task
+    </button>
+  </div>
+</div>
+
+<!-- Table Card -->
+<div class="ent-table-container">
+  <div class="table-controls">
+    <div class="d-flex gap-2 flex-grow-1 flex-wrap" style="max-width: 800px;">
+      <div class="input-group input-group-sm" style="max-width: 220px;">
+        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+        <input type="text" class="form-control" placeholder="Search tasks..." [(ngModel)]="searchTerm" (input)="loadTasks()" />
+      </div>
+      <div style="min-width: 170px;">
+        <app-custom-select 
+          [options]="projectFilterOptions" 
+          [(ngModel)]="selectedProjectId" 
+          (valueChange)="loadTasks()"
+          size="sm">
+        </app-custom-select>
+      </div>
+      <div style="min-width: 160px;">
+        <app-custom-select 
+          [options]="assigneeFilterOptions" 
+          [(ngModel)]="selectedAssigneeId" 
+          (valueChange)="loadTasks()"
+          size="sm">
+        </app-custom-select>
+      </div>
+      <div style="min-width: 140px;">
+        <app-custom-select 
+          [options]="statusFilterOptions" 
+          [(ngModel)]="selectedStatus" 
+          (valueChange)="loadTasks()"
+          size="sm">
+        </app-custom-select>
+      </div>
+    </div>
+    <button class="btn btn-ent-outline btn-sm" (click)="loadTasks()">
+      <i class="bi bi-arrow-clockwise"></i>
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="spinner-container">
+    <div class="custom-spinner"></div>
+  </div>
+
+  <div *ngIf="!loading && tasks.length === 0" class="empty-state">
+    <div class="empty-state-icon"><i class="bi bi-check2-square"></i></div>
+    <div class="empty-state-title">No Tasks Found</div>
+    <div class="empty-state-text">No assigned action items match your query.</div>
+  </div>
+
+  <!-- KANBAN BOARD VIEW -->
+  <div *ngIf="!loading && tasks.length > 0 && viewMode === 'kanban'" class="p-3">
+    <div class="kanban-board" cdkDropListGroup>
+      <!-- To Do -->
+      <div class="kanban-column">
+        <div class="kanban-column-header border-secondary">
+          <span><i class="bi bi-circle text-secondary me-1"></i> To Do</span>
+          <span class="badge bg-secondary rounded-pill">{{ todoTasks.length }}</span>
+        </div>
+        <div class="kanban-list" cdkDropList [cdkDropListData]="todoTasks" (cdkDropListDropped)="onDrop($event, 1)">
+          <div class="kanban-card" *ngFor="let t of todoTasks" cdkDrag>
+            <div class="kanban-badge-row">
+              <span class="badge bg-light text-primary border kanban-project-badge" [title]="t.projectName" style="font-size: 0.7rem;">{{ t.projectName }}</span>
+              <span class="badge flex-shrink-0" [ngClass]="{'bg-danger': t.priority === 4, 'bg-warning text-dark': t.priority === 3, 'bg-primary': t.priority === 2, 'bg-secondary': t.priority === 1}" style="font-size: 0.68rem;">
+                {{ t.priority === 4 ? 'Urgent' : t.priority === 3 ? 'High' : t.priority === 2 ? 'Medium' : 'Low' }}
+              </span>
+            </div>
+            <div class="fw-bold text-dark small mb-1">{{ t.title }}</div>
+            <div class="text-muted mb-2" style="font-size: 0.75rem;">{{ t.description || 'No notes' }}</div>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top small text-muted" style="font-size: 0.72rem;">
+              <span><i class="bi bi-person-circle"></i> {{ t.assigneeName || 'Unassigned' }}</span>
+              <span [ngClass]="{'text-danger fw-bold': t.isOverdue}">{{ t.dueDate ? (t.dueDate | date:'MMM d') : 'No date' }}</span>
+            </div>
+            <div class="mt-2 d-flex justify-content-end gap-1">
+              <button class="btn btn-outline-secondary btn-sm py-0 px-2" (click)="openEditModal(t)"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-outline-danger btn-sm py-0 px-2" (click)="deleteTask(t)"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- In Progress -->
+      <div class="kanban-column">
+        <div class="kanban-column-header border-primary">
+          <span><i class="bi bi-arrow-repeat text-primary me-1"></i> In Progress</span>
+          <span class="badge bg-primary rounded-pill">{{ inProgressTasks.length }}</span>
+        </div>
+        <div class="kanban-list" cdkDropList [cdkDropListData]="inProgressTasks" (cdkDropListDropped)="onDrop($event, 2)">
+          <div class="kanban-card" *ngFor="let t of inProgressTasks" cdkDrag>
+            <div class="kanban-badge-row">
+              <span class="badge bg-light text-primary border kanban-project-badge" [title]="t.projectName" style="font-size: 0.7rem;">{{ t.projectName }}</span>
+              <span class="badge flex-shrink-0" [ngClass]="{'bg-danger': t.priority === 4, 'bg-warning text-dark': t.priority === 3, 'bg-primary': t.priority === 2, 'bg-secondary': t.priority === 1}" style="font-size: 0.68rem;">
+                {{ t.priority === 4 ? 'Urgent' : t.priority === 3 ? 'High' : t.priority === 2 ? 'Medium' : 'Low' }}
+              </span>
+            </div>
+            <div class="fw-bold text-dark small mb-1">{{ t.title }}</div>
+            <div class="text-muted mb-2" style="font-size: 0.75rem;">{{ t.description || 'No notes' }}</div>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top small text-muted" style="font-size: 0.72rem;">
+              <span><i class="bi bi-person-circle"></i> {{ t.assigneeName || 'Unassigned' }}</span>
+              <span [ngClass]="{'text-danger fw-bold': t.isOverdue}">{{ t.dueDate ? (t.dueDate | date:'MMM d') : 'No date' }}</span>
+            </div>
+            <div class="mt-2 d-flex justify-content-end gap-1">
+              <button class="btn btn-outline-secondary btn-sm py-0 px-2" (click)="openEditModal(t)"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-outline-danger btn-sm py-0 px-2" (click)="deleteTask(t)"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Under Review -->
+      <div class="kanban-column">
+        <div class="kanban-column-header border-info">
+          <span><i class="bi bi-eye text-info me-1"></i> Under Review</span>
+          <span class="badge bg-info text-dark rounded-pill">{{ reviewTasks.length }}</span>
+        </div>
+        <div class="kanban-list" cdkDropList [cdkDropListData]="reviewTasks" (cdkDropListDropped)="onDrop($event, 3)">
+          <div class="kanban-card" *ngFor="let t of reviewTasks" cdkDrag>
+            <div class="kanban-badge-row">
+              <span class="badge bg-light text-primary border kanban-project-badge" [title]="t.projectName" style="font-size: 0.7rem;">{{ t.projectName }}</span>
+              <span class="badge flex-shrink-0" [ngClass]="{'bg-danger': t.priority === 4, 'bg-warning text-dark': t.priority === 3, 'bg-primary': t.priority === 2, 'bg-secondary': t.priority === 1}" style="font-size: 0.68rem;">
+                {{ t.priority === 4 ? 'Urgent' : t.priority === 3 ? 'High' : t.priority === 2 ? 'Medium' : 'Low' }}
+              </span>
+            </div>
+            <div class="fw-bold text-dark small mb-1">{{ t.title }}</div>
+            <div class="text-muted mb-2" style="font-size: 0.75rem;">{{ t.description || 'No notes' }}</div>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top small text-muted" style="font-size: 0.72rem;">
+              <span><i class="bi bi-person-circle"></i> {{ t.assigneeName || 'Unassigned' }}</span>
+              <span [ngClass]="{'text-danger fw-bold': t.isOverdue}">{{ t.dueDate ? (t.dueDate | date:'MMM d') : 'No date' }}</span>
+            </div>
+            <div class="mt-2 d-flex justify-content-end gap-1">
+              <button class="btn btn-outline-secondary btn-sm py-0 px-2" (click)="openEditModal(t)"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-outline-danger btn-sm py-0 px-2" (click)="deleteTask(t)"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Completed -->
+      <div class="kanban-column">
+        <div class="kanban-column-header border-success">
+          <span><i class="bi bi-check-circle-fill text-success me-1"></i> Completed</span>
+          <span class="badge bg-success rounded-pill">{{ completedTasks.length }}</span>
+        </div>
+        <div class="kanban-list" cdkDropList [cdkDropListData]="completedTasks" (cdkDropListDropped)="onDrop($event, 4)">
+          <div class="kanban-card" *ngFor="let t of completedTasks" cdkDrag>
+            <div class="kanban-badge-row">
+              <span class="badge bg-light text-primary border kanban-project-badge" [title]="t.projectName" style="font-size: 0.7rem;">{{ t.projectName }}</span>
+              <span class="badge bg-success-subtle text-success flex-shrink-0" style="font-size: 0.68rem;">Done</span>
+            </div>
+            <div class="fw-bold text-dark small text-decoration-line-through mb-1">{{ t.title }}</div>
+            <div class="text-muted mb-2" style="font-size: 0.75rem;">{{ t.description || 'No notes' }}</div>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top small text-muted" style="font-size: 0.72rem;">
+              <span><i class="bi bi-person-circle"></i> {{ t.assigneeName || 'Unassigned' }}</span>
+              <span>{{ t.completedAt ? (t.completedAt | date:'MMM d') : 'Done' }}</span>
+            </div>
+            <div class="mt-2 d-flex justify-content-end gap-1">
+              <button class="btn btn-outline-secondary btn-sm py-0 px-2" (click)="openEditModal(t)"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-outline-danger btn-sm py-0 px-2" (click)="deleteTask(t)"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE VIEW -->
+  <div *ngIf="!loading && tasks.length > 0 && viewMode === 'table'" class="table-responsive">
+    <table class="table ent-table">
+      <thead>
+        <tr>
+          <th>Task Title</th>
+          <th>Project</th>
+          <th>Assignee</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Due Date</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let t of tasks">
+          <td>
+            <div class="fw-bold text-dark">{{ t.title }}</div>
+            <div class="text-muted small">{{ t.description || 'No notes' }}</div>
+          </td>
+          <td>
+            <span class="badge bg-light text-primary border">{{ t.projectName }}</span>
+          </td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-person-circle text-muted"></i>
+              <span>{{ t.assigneeName || 'Unassigned' }}</span>
+            </div>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="{
+              'bg-danger': t.priority === 4,
+              'bg-warning text-dark': t.priority === 3,
+              'bg-primary': t.priority === 2,
+              'bg-secondary': t.priority === 1
+            }">
+              {{ t.priority === 4 ? 'Urgent' : t.priority === 3 ? 'High' : t.priority === 2 ? 'Medium' : 'Low' }}
+            </span>
+          </td>
+          <td>
+            <span class="ent-badge" [ngClass]="{
+              'ent-badge-success': t.status === 4,
+              'ent-badge-primary': t.status === 2,
+              'ent-badge-info': t.status === 3,
+              'ent-badge-secondary': t.status === 1
+            }">
+              {{ t.status === 4 ? 'Done' : t.status === 2 ? 'In Progress' : t.status === 3 ? 'Review' : 'To Do' }}
+            </span>
+          </td>
+          <td>
+            <span [ngClass]="{'text-danger fw-bold': t.isOverdue}">
+              {{ t.dueDate ? (t.dueDate | date:'MMM dd, yyyy') : '—' }}
+            </span>
+          </td>
+          <td class="text-end">
+            <button class="btn btn-outline-secondary btn-sm me-1" (click)="openEditModal(t)" title="Edit">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="btn btn-outline-danger btn-sm" (click)="deleteTask(t)" title="Delete">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Create Task Modal -->
+<div *ngIf="showCreateModal" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0">Create Task</h5>
+      <button type="button" class="btn-close" (click)="closeModals()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="row g-3">
+        <div class="col-md-12">
+          <label class="form-label">Task Title *</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.title" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Description & Instructions</label>
+          <textarea class="form-control" rows="2" [(ngModel)]="formData.description"></textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Project *</label>
+          <app-custom-select 
+            [options]="projectFormOptions" 
+            [(ngModel)]="formData.projectId"
+            [searchable]="true">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Assignee</label>
+          <app-custom-select 
+            [options]="assigneeFormOptions" 
+            [(ngModel)]="formData.assigneeId"
+            [searchable]="true">
+          </app-custom-select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Status</label>
+          <app-custom-select 
+            [options]="statusOptions" 
+            [(ngModel)]="formData.status">
+          </app-custom-select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Priority</label>
+          <app-custom-select 
+            [options]="priorityOptions" 
+            [(ngModel)]="formData.priority">
+          </app-custom-select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Due Date</label>
+          <input type="date" class="form-control" [(ngModel)]="formData.dueDate" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Estimated Hours</label>
+          <input type="number" class="form-control" [(ngModel)]="formData.estimatedHours" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Notes / Progress Updates</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.notes" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModals()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="saveTask()">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span> Save Task
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Task Modal -->
+<div *ngIf="showEditModal" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0">Edit Task</h5>
+      <button type="button" class="btn-close" (click)="closeModals()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="row g-3">
+        <div class="col-md-12">
+          <label class="form-label">Task Title</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.title" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Description</label>
+          <textarea class="form-control" rows="2" [(ngModel)]="formData.description"></textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Assignee</label>
+          <app-custom-select 
+            [options]="assigneeFormOptions" 
+            [(ngModel)]="formData.assigneeId"
+            [searchable]="true">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Status</label>
+          <app-custom-select 
+            [options]="statusOptions" 
+            [(ngModel)]="formData.status">
+          </app-custom-select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Priority</label>
+          <app-custom-select 
+            [options]="priorityOptions" 
+            [(ngModel)]="formData.priority">
+          </app-custom-select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Due Date</label>
+          <input type="date" class="form-control" [(ngModel)]="formData.dueDate" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Actual Hours</label>
+          <input type="number" class="form-control" [(ngModel)]="formData.actualHours" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Notes</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.notes" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModals()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="updateTask()">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span> Save Changes
+      </button>
+    </div>
+  </div>
+</div>

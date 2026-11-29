@@ -1,0 +1,233 @@
+<div class="mb-4 d-flex justify-content-between align-items-center">
+  <div>
+    <h1 class="page-header-title">Enterprise Document Vault</h1>
+    <p class="page-header-subtitle">Secure corporate asset repository, system architecture diagrams, and compliance manuals.</p>
+  </div>
+  <button class="btn btn-ent-primary" (click)="openUploadModal()">
+    <i class="bi bi-cloud-arrow-up-fill me-1"></i> Upload Document
+  </button>
+</div>
+
+<!-- Table Card -->
+<div class="ent-table-container">
+  <div class="table-controls">
+    <div class="d-flex gap-2 flex-grow-1" style="max-width: 500px;">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+        <input type="text" class="form-control" placeholder="Search documents..." [(ngModel)]="searchTerm" (input)="loadDocuments()" />
+      </div>
+      <div style="min-width: 170px;">
+        <app-custom-select 
+          [options]="categoryFilterOptions" 
+          [(ngModel)]="selectedCategory" 
+          (valueChange)="loadDocuments()"
+          placeholder="All Categories">
+        </app-custom-select>
+      </div>
+    </div>
+    <button class="btn btn-ent-outline btn-sm" (click)="loadDocuments()">
+      <i class="bi bi-arrow-clockwise"></i>
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="spinner-container">
+    <div class="custom-spinner"></div>
+  </div>
+
+  <div *ngIf="!loading && documents.length === 0" class="empty-state">
+    <div class="empty-state-icon"><i class="bi bi-folder-x"></i></div>
+    <div class="empty-state-title">No Documents in Vault</div>
+    <div class="empty-state-text">No uploaded assets match your filter.</div>
+  </div>
+
+  <div *ngIf="!loading && documents.length > 0" class="table-responsive">
+    <table class="table ent-table">
+      <thead>
+        <tr>
+          <th>Document Title</th>
+          <th>Category</th>
+          <th>Department</th>
+          <th>Size</th>
+          <th>Uploaded By</th>
+          <th>Access</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let doc of documents">
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-file-pdf text-danger fs-4" *ngIf="doc.fileType === 'PDF'"></i>
+              <i class="bi bi-file-earmark-zip text-warning fs-4" *ngIf="doc.fileType === 'ZIP'"></i>
+              <i class="bi bi-file-earmark-word text-primary fs-4" *ngIf="doc.fileType === 'DOCX' || doc.fileType === 'DOC'"></i>
+              <i class="bi bi-file-earmark-excel text-success fs-4" *ngIf="doc.fileType === 'XLSX' || doc.fileType === 'XLS'"></i>
+              <i class="bi bi-file-earmark-text text-secondary fs-4" *ngIf="doc.fileType !== 'PDF' && doc.fileType !== 'ZIP' && doc.fileType !== 'DOCX' && doc.fileType !== 'XLSX'"></i>
+              <div>
+                <div class="fw-bold text-dark">{{ doc.title }}</div>
+                <div class="text-muted small">{{ doc.fileName }} &bull; {{ doc.description || 'No description' }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="badge bg-light text-dark border">{{ doc.category }}</span>
+          </td>
+          <td>{{ doc.departmentName || 'Enterprise-wide' }}</td>
+          <td>{{ formatSize(doc.fileSizeBytes) }}</td>
+          <td>{{ doc.uploadedByName }}</td>
+          <td>
+            <span class="badge" [ngClass]="doc.isPublic ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'">
+              {{ doc.isPublic ? 'Public' : 'Restricted' }}
+            </span>
+          </td>
+          <td class="text-end">
+            <div class="btn-group btn-group-sm">
+              <button class="btn btn-outline-secondary btn-sm" (click)="openVersionsModal(doc)" title="Version History">
+                <i class="bi bi-clock-history me-1"></i> v{{ doc.versions?.length || 1 }}
+              </button>
+              <button class="btn btn-outline-primary btn-sm" (click)="downloadDocument(doc)" title="Download Document">
+                <i class="bi bi-download me-1"></i> Download
+              </button>
+              <button class="btn btn-outline-danger btn-sm" (click)="deleteDocument(doc)" title="Delete Document">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Upload Modal -->
+<div *ngIf="showUploadModal" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0 d-flex align-items-center gap-2">
+        <i class="bi bi-cloud-arrow-up-fill text-primary"></i> Upload Document to Vault
+      </h5>
+      <button type="button" class="btn-close" (click)="closeModal()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="row g-3">
+        <!-- REAL FILE SELECTION INPUT -->
+        <div class="col-md-12">
+          <label class="form-label fw-bold">Select File from Computer *</label>
+          <input type="file" class="form-control" (change)="onFileSelected($event)" />
+          <div *ngIf="selectedFileName" class="mt-2 p-2 bg-light border rounded d-flex align-items-center justify-content-between small">
+            <div>
+              <i class="bi bi-file-earmark-check-fill text-success me-1"></i>
+              <strong>{{ selectedFileName }}</strong>
+            </div>
+            <span class="badge bg-secondary">{{ formatSize(selectedFileSize) }}</span>
+          </div>
+        </div>
+
+        <div class="col-md-12">
+          <label class="form-label fw-bold">Document Title *</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.title" placeholder="e.g. 2026 Cloud Security Policy" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Category</label>
+          <app-custom-select 
+            [options]="categoryOptions" 
+            [(ngModel)]="formData.category" 
+            placeholder="Select Category">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">File Type Format</label>
+          <app-custom-select 
+            [options]="fileTypeOptions" 
+            [(ngModel)]="formData.fileType" 
+            placeholder="Select Format">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Department Scope</label>
+          <app-custom-select 
+            [options]="deptOptions" 
+            [(ngModel)]="formData.departmentId" 
+            placeholder="Organization Wide">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Related Project</label>
+          <app-custom-select 
+            [options]="projectOptions" 
+            [(ngModel)]="formData.projectId" 
+            placeholder="Select Project">
+          </app-custom-select>
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Description / Summary</label>
+          <textarea class="form-control" rows="2" [(ngModel)]="formData.description" placeholder="Brief explanation of document contents..."></textarea>
+        </div>
+        <div class="col-md-12">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="isPublic" [(ngModel)]="formData.isPublic" />
+            <label class="form-check-label text-muted small" for="isPublic">Make accessible to all enterprise employees</label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="saveDocument()">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span> Upload Document
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Version History Modal -->
+<div *ngIf="showVersionModal && selectedDocForVersions" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom" style="max-width: 650px;">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0 d-flex align-items-center gap-2">
+        <i class="bi bi-clock-history text-primary"></i> Version History: {{ selectedDocForVersions.title }}
+      </h5>
+      <button type="button" class="btn-close" (click)="closeModal()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="p-3 bg-light border rounded-3 mb-3">
+        <h6 class="fw-bold small text-uppercase text-muted mb-2">Upload New Revision</h6>
+        <div class="row g-2">
+          <div class="col-md-12">
+            <input type="file" class="form-control form-control-sm" (change)="onVersionFileSelected($event)" />
+          </div>
+          <div class="col-md-8">
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="versionSummary" placeholder="Change summary (e.g. Updated security matrix)..." />
+          </div>
+          <div class="col-md-4 d-grid">
+            <button type="button" class="btn btn-primary btn-sm" [disabled]="uploadingVersion || !versionFile" (click)="uploadNewVersion()">
+              <span *ngIf="uploadingVersion" class="spinner-border spinner-border-sm me-1"></span> Upload v{{ (selectedDocForVersions.versions?.length || 1) + 1 }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <h6 class="fw-bold small text-uppercase text-muted mb-2">Previous & Current Versions</h6>
+      <div *ngIf="!selectedDocForVersions.versions || selectedDocForVersions.versions.length === 0" class="text-muted small py-2">
+        Version 1.0 (Initial baseline)
+      </div>
+      <div class="list-group list-group-flush border rounded-3" *ngIf="selectedDocForVersions.versions && selectedDocForVersions.versions.length > 0">
+        <div *ngFor="let v of selectedDocForVersions.versions" class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-bold small text-dark">
+              <span class="badge bg-primary me-1">v{{ v.versionNumber }}</span> {{ v.fileName }}
+            </div>
+            <div class="text-muted" style="font-size: 0.78rem;">
+              {{ v.changeSummary || 'No summary' }} &bull; {{ formatSize(v.fileSizeBytes) }} &bull; By {{ v.uploadedByName }} ({{ v.uploadedAt | date:'MMM d, y h:mm a' }})
+            </div>
+          </div>
+          <button class="btn btn-outline-primary btn-sm" (click)="downloadDocument(selectedDocForVersions, v.id, v.fileName)">
+            <i class="bi bi-download"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModal()">Close</button>
+    </div>
+  </div>
+</div>

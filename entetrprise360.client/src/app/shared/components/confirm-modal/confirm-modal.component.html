@@ -1,0 +1,33 @@
+@if (activeDialog) {
+  <div class="modal-backdrop-custom" (click)="onCancel()">
+    <div class="modal-dialog-custom" style="max-width: 440px;" (click)="$event.stopPropagation()">
+      <div class="modal-header-custom">
+        <h5 class="modal-title m-0 font-weight-bold d-flex align-items-center gap-2">
+          @if (activeDialog.options.isDestructive) {
+            <i class="bi bi-exclamation-triangle-fill text-danger fs-5"></i>
+          } @else {
+            <i class="bi bi-question-circle-fill text-primary fs-5"></i>
+          }
+          {{ activeDialog.options.title }}
+        </h5>
+        <button type="button" class="btn-close" (click)="onCancel()"></button>
+      </div>
+      <div class="modal-body-custom text-secondary" style="font-size: 0.92rem; line-height: 1.5;">
+        {{ activeDialog.options.message }}
+      </div>
+      <div class="modal-footer-custom">
+        <button type="button" class="btn btn-sm btn-light border fw-semibold px-3" (click)="onCancel()">
+          {{ activeDialog.options.cancelText || 'Cancel' }}
+        </button>
+        <button 
+          type="button" 
+          class="btn btn-sm fw-semibold px-3" 
+          [class.btn-danger]="activeDialog.options.isDestructive"
+          [class.btn-primary]="!activeDialog.options.isDestructive"
+          (click)="onConfirm()">
+          {{ activeDialog.options.confirmText || (activeDialog.options.isDestructive ? 'Delete' : 'Confirm') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

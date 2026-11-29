@@ -1,0 +1,288 @@
+<div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div>
+    <h1 class="page-header-title">My Assigned Tasks</h1>
+    <p class="page-header-subtitle">Drag cards across the Kanban board or log actual hours and progress notes.</p>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <div class="btn-group btn-group-sm" role="group">
+      <button type="button" class="btn" [ngClass]="viewMode === 'kanban' ? 'btn-primary' : 'btn-outline-secondary'" (click)="viewMode = 'kanban'">
+        <i class="bi bi-kanban me-1"></i> Kanban
+      </button>
+      <button type="button" class="btn" [ngClass]="viewMode === 'table' ? 'btn-primary' : 'btn-outline-secondary'" (click)="viewMode = 'table'">
+        <i class="bi bi-table me-1"></i> Table
+      </button>
+    </div>
+    <button class="btn btn-ent-outline btn-sm" (click)="loadTasks()">
+      <i class="bi bi-arrow-clockwise"></i> Refresh Tasks
+    </button>
+  </div>
+</div>
+
+<div class="ent-table-container">
+  <div *ngIf="loading" class="spinner-container">
+    <div class="custom-spinner"></div>
+  </div>
+
+  <div *ngIf="!loading && tasks.length === 0" class="empty-state">
+    <div class="empty-state-icon"><i class="bi bi-check2-all text-success"></i></div>
+    <div class="empty-state-title">No Pending Tasks</div>
+    <div class="empty-state-text">You have completed all assigned deliverables.</div>
+  </div>
+
+  <!-- KANBAN BOARD VIEW -->
+  <div *ngIf="!loading && tasks.length > 0 && viewMode === 'kanban'" class="p-3">
+    <div class="kanban-board" cdkDropListGroup>
+      <!-- To Do -->
+      <div class="kanban-column">
+        <div class="kanban-column-header border-secondary">
+          <span><i class="bi bi-circle text-secondary me-1"></i> To Do</span>
+          <span class="badge bg-secondary rounded-pill">{{ todoTasks.length }}</span>
+        </div>
+        <div class="kanban-list" cdkDropList [cdkDropListData]="todoTasks" (cdkDropListDropped)="onDrop($event, 1)">
+          <div class="kanban-card" *ngFor="let t of todoTasks" cdkDrag>
+            <div class="kanban-badge-row">
+              <span class="badge bg-light text-primary border kanban-project-badge" [title]="t.projectName" style="font-size: 0.7rem;">{{ t.projectName }}</span>
+              <span class="badge flex-shrink-0" [ngClass]="{'bg-danger': t.priority === 4, 'bg-warning text-dark': t.priority === 3, 'bg-primary': t.priority === 2, 'bg-secondary': t.priority === 1}" style="font-size: 0.68rem;">
+                {{ t.priority === 4 ? 'Urgent' : t.priority === 3 ? 'High' : t.priority === 2 ? 'Medium' : 'Low' }}
+              </span>
+            </div>
+            <div class="fw-bold text-dark small mb-1">{{ t.title }}</div>
+            <div class="text-muted mb-2" style="font-size: 0.75rem;">{{ t.description || 'No additional instructions' }}</div>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top small text-muted" style="font-size: 0.72rem;">
+              <span>{{ t.actualHours || 0 }} / {{ t.estimatedHours }} hrs</span>
+              <span [ngClass]="{'text-danger fw-bold': t.isOverdue}">{{ t.dueDate ? (t.dueDate | date:'MMM d') : 'No date' }}</span>
+            </div>
+            <div class="mt-2 d-flex gap-1">
+              <button class="btn btn-outline-primary btn-sm py-0 flex-grow-1" (click)="openStatusModal(t)"><i class="bi bi-pencil-square me-1"></i> Update Details</button>
+              <button class="btn btn-outline-secondary btn-sm py-0 px-2" (click)="openCommentsModal(t)" title="Task Discussion"><i class="bi bi-chat-dots"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- In Progress -->
+      <div class="kanban-column">
+        <div class="kanban-column-header border-primary">
+          <span><i class="bi bi-arrow-repeat text-primary me-1"></i> In Progress</span>
+          <span class="badge bg-primary rounded-pill">{{ inProgressTasks.length }}</span>
+        </div>
+        <div class="kanban-list" cdkDropList [cdkDropListData]="inProgressTasks" (cdkDropListDropped)="onDrop($event, 2)">
+          <div class="kanban-card" *ngFor="let t of inProgressTasks" cdkDrag>
+            <div class="kanban-badge-row">
+              <span class="badge bg-light text-primary border kanban-project-badge" [title]="t.projectName" style="font-size: 0.7rem;">{{ t.projectName }}</span>
+              <span class="badge flex-shrink-0" [ngClass]="{'bg-danger': t.priority === 4, 'bg-warning text-dark': t.priority === 3, 'bg-primary': t.priority === 2, 'bg-secondary': t.priority === 1}" style="font-size: 0.68rem;">
+                {{ t.priority === 4 ? 'Urgent' : t.priority === 3 ? 'High' : t.priority === 2 ? 'Medium' : 'Low' }}
+              </span>
+            </div>
+            <div class="fw-bold text-dark small mb-1">{{ t.title }}</div>
+            <div class="text-muted mb-2" style="font-size: 0.75rem;">{{ t.description || 'No additional instructions' }}</div>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top small text-muted" style="font-size: 0.72rem;">
+              <span>{{ t.actualHours || 0 }} / {{ t.estimatedHours }} hrs</span>
+              <span [ngClass]="{'text-danger fw-bold': t.isOverdue}">{{ t.dueDate ? (t.dueDate | date:'MMM d') : 'No date' }}</span>
+            </div>
+            <div class="mt-2 d-flex gap-1">
+              <button class="btn btn-outline-primary btn-sm py-0 flex-grow-1" (click)="openStatusModal(t)"><i class="bi bi-pencil-square me-1"></i> Update Details</button>
+              <button class="btn btn-outline-secondary btn-sm py-0 px-2" (click)="openCommentsModal(t)" title="Task Discussion"><i class="bi bi-chat-dots"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Under Review -->
+      <div class="kanban-column">
+        <div class="kanban-column-header border-info">
+          <span><i class="bi bi-eye text-info me-1"></i> Under Review</span>
+          <span class="badge bg-info text-dark rounded-pill">{{ reviewTasks.length }}</span>
+        </div>
+        <div class="kanban-list" cdkDropList [cdkDropListData]="reviewTasks" (cdkDropListDropped)="onDrop($event, 3)">
+          <div class="kanban-card" *ngFor="let t of reviewTasks" cdkDrag>
+            <div class="kanban-badge-row">
+              <span class="badge bg-light text-primary border kanban-project-badge" [title]="t.projectName" style="font-size: 0.7rem;">{{ t.projectName }}</span>
+              <span class="badge flex-shrink-0" [ngClass]="{'bg-danger': t.priority === 4, 'bg-warning text-dark': t.priority === 3, 'bg-primary': t.priority === 2, 'bg-secondary': t.priority === 1}" style="font-size: 0.68rem;">
+                {{ t.priority === 4 ? 'Urgent' : t.priority === 3 ? 'High' : t.priority === 2 ? 'Medium' : 'Low' }}
+              </span>
+            </div>
+            <div class="fw-bold text-dark small mb-1">{{ t.title }}</div>
+            <div class="text-muted mb-2" style="font-size: 0.75rem;">{{ t.description || 'No additional instructions' }}</div>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top small text-muted" style="font-size: 0.72rem;">
+              <span>{{ t.actualHours || 0 }} / {{ t.estimatedHours }} hrs</span>
+              <span [ngClass]="{'text-danger fw-bold': t.isOverdue}">{{ t.dueDate ? (t.dueDate | date:'MMM d') : 'No date' }}</span>
+            </div>
+            <div class="mt-2 d-flex gap-1">
+              <button class="btn btn-outline-primary btn-sm py-0 flex-grow-1" (click)="openStatusModal(t)"><i class="bi bi-pencil-square me-1"></i> Update Details</button>
+              <button class="btn btn-outline-secondary btn-sm py-0 px-2" (click)="openCommentsModal(t)" title="Task Discussion"><i class="bi bi-chat-dots"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Completed -->
+      <div class="kanban-column">
+        <div class="kanban-column-header border-success">
+          <span><i class="bi bi-check-circle-fill text-success me-1"></i> Completed</span>
+          <span class="badge bg-success rounded-pill">{{ completedTasks.length }}</span>
+        </div>
+        <div class="kanban-list" cdkDropList [cdkDropListData]="completedTasks" (cdkDropListDropped)="onDrop($event, 4)">
+          <div class="kanban-card" *ngFor="let t of completedTasks" cdkDrag>
+            <div class="kanban-badge-row">
+              <span class="badge bg-light text-primary border kanban-project-badge" [title]="t.projectName" style="font-size: 0.7rem;">{{ t.projectName }}</span>
+              <span class="badge bg-success-subtle text-success flex-shrink-0" style="font-size: 0.68rem;">Done</span>
+            </div>
+            <div class="fw-bold text-dark small text-decoration-line-through mb-1">{{ t.title }}</div>
+            <div class="text-muted mb-2" style="font-size: 0.75rem;">{{ t.description || 'No additional instructions' }}</div>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top small text-muted" style="font-size: 0.72rem;">
+              <span>{{ t.actualHours || 0 }} / {{ t.estimatedHours }} hrs</span>
+              <span>{{ t.completedAt ? (t.completedAt | date:'MMM d') : 'Done' }}</span>
+            </div>
+            <div class="mt-2 d-flex gap-1">
+              <button class="btn btn-outline-primary btn-sm py-0 flex-grow-1" (click)="openStatusModal(t)"><i class="bi bi-pencil-square me-1"></i> Update Details</button>
+              <button class="btn btn-outline-secondary btn-sm py-0 px-2" (click)="openCommentsModal(t)" title="Task Discussion"><i class="bi bi-chat-dots"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE VIEW -->
+  <div *ngIf="!loading && tasks.length > 0 && viewMode === 'table'" class="table-responsive">
+    <table class="table ent-table">
+      <thead>
+        <tr>
+          <th>Task Title</th>
+          <th>Project</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Due Date</th>
+          <th>Hours Logged</th>
+          <th class="text-end">Update Progress</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let t of tasks">
+          <td>
+            <div class="fw-bold text-dark" [class.text-decoration-line-through]="t.status === 4">{{ t.title }}</div>
+            <div class="text-muted small">{{ t.description || 'No additional instructions' }}</div>
+          </td>
+          <td>
+            <span class="badge bg-light text-primary border">{{ t.projectName }}</span>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="{
+              'bg-danger': t.priority === 4,
+              'bg-warning text-dark': t.priority === 3,
+              'bg-primary': t.priority === 2,
+              'bg-secondary': t.priority === 1
+            }">
+              {{ t.priority === 4 ? 'Urgent' : t.priority === 3 ? 'High' : t.priority === 2 ? 'Medium' : 'Low' }}
+            </span>
+          </td>
+          <td>
+            <span class="ent-badge" [ngClass]="{
+              'ent-badge-success': t.status === 4,
+              'ent-badge-primary': t.status === 2,
+              'ent-badge-info': t.status === 3,
+              'ent-badge-secondary': t.status === 1
+            }">
+              {{ t.status === 4 ? 'Done' : t.status === 2 ? 'In Progress' : t.status === 3 ? 'Review' : 'To Do' }}
+            </span>
+          </td>
+          <td>
+            <span [ngClass]="{'text-danger fw-bold': t.isOverdue}">
+              {{ t.dueDate ? (t.dueDate | date:'MMM dd, yyyy') : 'No due date' }}
+            </span>
+          </td>
+          <td class="small text-muted">
+            {{ t.actualHours || 0 }} / {{ t.estimatedHours }} hrs
+          </td>
+          <td class="text-end">
+            <button class="btn btn-outline-secondary btn-sm me-1" (click)="openCommentsModal(t)" title="Task Discussion">
+              <i class="bi bi-chat-dots"></i>
+            </button>
+            <button class="btn btn-outline-primary btn-sm" (click)="openStatusModal(t)">
+              <i class="bi bi-pencil-square me-1"></i> Update Status
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Update Status Modal -->
+<div *ngIf="statusModalOpen && selectedTask" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0">Update Task Progress</h5>
+      <button type="button" class="btn-close" (click)="closeModal()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="p-3 bg-light rounded-3 mb-3">
+        <div class="fw-bold text-dark fs-6">{{ selectedTask.title }}</div>
+        <div class="text-muted small mt-1">Project: {{ selectedTask.projectName }}</div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Workflow Status</label>
+          <app-custom-select 
+            [options]="statusOptions" 
+            [(ngModel)]="statusForm.status">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Actual Hours Spent</label>
+          <input type="number" class="form-control" [(ngModel)]="statusForm.actualHours" step="0.5" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Progress Notes / Implementation Summary</label>
+          <textarea class="form-control" rows="3" [(ngModel)]="statusForm.notes" placeholder="Summarize completed items, blockers, or PR links..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="updateTaskStatus()">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span> Save Status
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Task Discussion Comments Modal (FR-19) -->
+<div *ngIf="commentsModalOpen && selectedTask" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom" style="max-width: 600px;">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0 d-flex align-items-center gap-2">
+        <i class="bi bi-chat-dots-fill text-primary"></i> Discussion: {{ selectedTask.title }}
+      </h5>
+      <button type="button" class="btn-close" (click)="closeModal()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div *ngIf="loadingComments" class="text-center py-4 text-muted small">Loading comments...</div>
+      <div *ngIf="!loadingComments && comments.length === 0" class="text-center py-4 text-muted small">
+        No comments yet. Start the discussion below!
+      </div>
+      <div *ngIf="!loadingComments && comments.length > 0" class="d-flex flex-column gap-2 mb-3" style="max-height: 280px; overflow-y: auto;">
+        <div *ngFor="let c of comments" class="p-2 bg-light border rounded-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-bold small text-dark">{{ c.authorName }}</span>
+            <span class="text-muted" style="font-size: 0.72rem;">{{ c.createdAt | date:'MMM d, h:mm a' }}</span>
+          </div>
+          <div class="small text-secondary">{{ c.commentText }}</div>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <input type="text" class="form-control" [(ngModel)]="newCommentText" placeholder="Write a comment or status update..." (keyup.enter)="postComment()" />
+        <button class="btn btn-primary" [disabled]="postingComment || !newCommentText.trim()" (click)="postComment()">
+          <span *ngIf="postingComment" class="spinner-border spinner-border-sm me-1"></span> Send
+        </button>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModal()">Close</button>
+    </div>
+  </div>
+</div>

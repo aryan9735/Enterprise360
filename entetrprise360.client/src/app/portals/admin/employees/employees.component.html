@@ -1,0 +1,251 @@
+<div class="mb-4 d-flex justify-content-between align-items-center">
+  <div>
+    <h1 class="page-header-title">Employee Directory</h1>
+    <p class="page-header-subtitle">Manage organizational headcount, department rosters, and positions.</p>
+  </div>
+  <button class="btn btn-ent-primary" (click)="openCreateModal()">
+    <i class="bi bi-person-plus-fill"></i> Add New Employee
+  </button>
+</div>
+
+<!-- Table Card -->
+<div class="ent-table-container">
+  <div class="table-controls">
+    <div class="d-flex gap-2 flex-grow-1" style="max-width: 600px;">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+        <input type="text" class="form-control" placeholder="Search by name, role or skill..." [(ngModel)]="searchTerm" (input)="loadEmployees()" />
+      </div>
+      <div style="min-width: 170px;">
+        <app-custom-select 
+          [options]="deptFilterOptions" 
+          [(ngModel)]="selectedDeptId" 
+          (valueChange)="loadEmployees()"
+          placeholder="All Departments">
+        </app-custom-select>
+      </div>
+      <div style="min-width: 150px;">
+        <app-custom-select 
+          [options]="statusFilterOptions" 
+          [(ngModel)]="selectedStatus" 
+          (valueChange)="loadEmployees()"
+          placeholder="All Statuses">
+        </app-custom-select>
+      </div>
+    </div>
+    <button class="btn btn-ent-outline btn-sm" (click)="loadEmployees()">
+      <i class="bi bi-arrow-clockwise"></i>
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="spinner-container">
+    <div class="custom-spinner"></div>
+  </div>
+
+  <div *ngIf="!loading && employees.length === 0" class="empty-state">
+    <div class="empty-state-icon"><i class="bi bi-person-x"></i></div>
+    <div class="empty-state-title">No Employees Found</div>
+    <div class="empty-state-text">No staff records match your criteria.</div>
+  </div>
+
+  <div *ngIf="!loading && employees.length > 0" class="table-responsive">
+    <table class="table ent-table">
+      <thead>
+        <tr>
+          <th>Employee</th>
+          <th>Department</th>
+          <th>Position</th>
+          <th>Status</th>
+          <th>Salary (Admin)</th>
+          <th>Active Work</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let e of employees">
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="user-avatar-pill" style="background: #4f46e5;">
+                {{ e.firstName[0] }}{{ e.lastName[0] }}
+              </div>
+              <div>
+                <div class="fw-bold text-dark">{{ e.fullName }}</div>
+                <div class="text-muted small">{{ e.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="badge bg-light text-dark border">{{ e.departmentName || 'Unassigned' }}</span>
+          </td>
+          <td>{{ e.position }}</td>
+          <td>
+            <span class="ent-badge" [ngClass]="{
+              'ent-badge-success': e.status === 1,
+              'ent-badge-warning': e.status === 2,
+              'ent-badge-danger': e.status === 3
+            }">
+              {{ e.status === 1 ? 'Active' : e.status === 2 ? 'On Leave' : 'Inactive' }}
+            </span>
+          </td>
+          <td class="fw-semibold text-dark">
+            {{ e.salary ? ('₹' + (e.salary | number)) : '—' }}
+          </td>
+          <td>
+            <span class="badge bg-secondary me-1">{{ e.activeProjectsCount }} projects</span>
+            <span class="badge bg-warning text-dark">{{ e.pendingTasksCount }} tasks</span>
+          </td>
+          <td class="text-end">
+            <button class="btn btn-outline-secondary btn-sm me-1" (click)="openEditModal(e)" title="Edit">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="btn btn-outline-danger btn-sm" (click)="deleteEmployee(e)" title="Delete">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Create Employee Modal -->
+<div *ngIf="showCreateModal" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom modal-lg">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0">Add Employee Record</h5>
+      <button type="button" class="btn-close" (click)="closeModals()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">First Name *</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.firstName" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Last Name *</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.lastName" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Work Email *</label>
+          <input type="email" class="form-control" [(ngModel)]="formData.email" placeholder="name@enterprise360.com" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Phone Number</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.phone" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Department *</label>
+          <app-custom-select 
+            [options]="deptFormOptions" 
+            [(ngModel)]="formData.departmentId" 
+            placeholder="Select Department"
+            [searchable]="true">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Position / Title *</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.position" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Annual Salary (₹)</label>
+          <input type="number" class="form-control" [(ngModel)]="formData.salary" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Employment Status</label>
+          <app-custom-select 
+            [options]="statusOptions" 
+            [(ngModel)]="formData.status" 
+            placeholder="Select Status">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Location / Office</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.location" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Skills (Comma-separated)</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.skills" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Biography / Background</label>
+          <textarea class="form-control" rows="2" [(ngModel)]="formData.bio"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModals()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="createEmployee()">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span> Save Employee
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Employee Modal -->
+<div *ngIf="showEditModal" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom modal-lg">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0">Edit Employee Details</h5>
+      <button type="button" class="btn-close" (click)="closeModals()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">First Name</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.firstName" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Last Name</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.lastName" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Phone</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.phone" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Department</label>
+          <app-custom-select 
+            [options]="deptFormOptions" 
+            [(ngModel)]="formData.departmentId" 
+            placeholder="Select Department"
+            [searchable]="true">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Position</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.position" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Annual Salary (₹)</label>
+          <input type="number" class="form-control" [(ngModel)]="formData.salary" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Status</label>
+          <app-custom-select 
+            [options]="statusOptions" 
+            [(ngModel)]="formData.status" 
+            placeholder="Select Status">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Location</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.location" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Skills</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.skills" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Bio</label>
+          <textarea class="form-control" rows="2" [(ngModel)]="formData.bio"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModals()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="updateEmployee()">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span> Save Changes
+      </button>
+    </div>
+  </div>
+</div>

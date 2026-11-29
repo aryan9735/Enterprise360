@@ -1,0 +1,196 @@
+<div class="mb-4 d-flex justify-content-between align-items-center">
+  <div>
+    <h1 class="page-header-title">System User Accounts</h1>
+    <p class="page-header-subtitle">Manage login identities, roles, and administrative permissions.</p>
+  </div>
+  <button class="btn btn-ent-primary" (click)="openCreateModal()">
+    <i class="bi bi-person-plus-fill"></i> New User Account
+  </button>
+</div>
+
+<!-- Table Controls Card -->
+<div class="ent-table-container">
+  <div class="table-controls">
+    <div class="d-flex gap-2 flex-grow-1" style="max-width: 480px;">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+        <input type="text" class="form-control" placeholder="Search by name or email..." [(ngModel)]="searchTerm" (input)="loadUsers()" />
+      </div>
+      <div style="min-width: 160px;">
+        <app-custom-select 
+          [options]="roleFilterOptions" 
+          [(ngModel)]="selectedRole" 
+          (valueChange)="loadUsers()"
+          size="sm">
+        </app-custom-select>
+      </div>
+    </div>
+    <button class="btn btn-ent-outline btn-sm" (click)="loadUsers()">
+      <i class="bi bi-arrow-clockwise"></i>
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="spinner-container">
+    <div class="custom-spinner"></div>
+  </div>
+
+  <div *ngIf="!loading && users.length === 0" class="empty-state">
+    <div class="empty-state-icon"><i class="bi bi-people"></i></div>
+    <div class="empty-state-title">No User Accounts Found</div>
+    <div class="empty-state-text">No users match the search criteria.</div>
+  </div>
+
+  <div *ngIf="!loading && users.length > 0" class="table-responsive">
+    <table class="table ent-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Role</th>
+          <th>Department</th>
+          <th>Position</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let u of users">
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="user-avatar-pill" [ngClass]="{
+                'bg-primary': u.role === 'Admin',
+                'bg-info text-dark': u.role === 'Manager',
+                'bg-success': u.role === 'Employee'
+              }">
+                {{ u.firstName[0] }}{{ u.lastName[0] }}
+              </div>
+              <div>
+                <div class="fw-bold text-dark">{{ u.firstName }} {{ u.lastName }}</div>
+                <div class="text-muted small">{{ u.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="{
+              'role-badge-admin': u.role === 'Admin',
+              'role-badge-manager': u.role === 'Manager',
+              'role-badge-employee': u.role === 'Employee'
+            }">
+              {{ u.role }}
+            </span>
+          </td>
+          <td>{{ u.departmentName || '—' }}</td>
+          <td>{{ u.position || 'Staff' }}</td>
+          <td class="text-end">
+            <button class="btn btn-outline-secondary btn-sm me-1" (click)="openEditModal(u)" title="Edit">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="btn btn-outline-danger btn-sm" (click)="deleteUser(u)" title="Delete" *ngIf="u.email !== 'admin@enterprise360.com'">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Create Modal -->
+<div *ngIf="showCreateModal" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0">Create User Account</h5>
+      <button type="button" class="btn-close" (click)="closeModals()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">First Name *</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.firstName" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Last Name *</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.lastName" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Corporate Email *</label>
+          <input type="email" class="form-control" [(ngModel)]="formData.email" placeholder="user@enterprise360.com" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Temporary Password *</label>
+          <input type="password" class="form-control" [(ngModel)]="formData.password" placeholder="Min 6 characters" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Role *</label>
+          <app-custom-select 
+            [options]="roleOptions" 
+            [(ngModel)]="formData.role">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Department</label>
+          <app-custom-select 
+            [options]="departmentOptions" 
+            [(ngModel)]="formData.departmentId"
+            [searchable]="true">
+          </app-custom-select>
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Position / Job Title</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.position" placeholder="e.g. Lead Software Engineer" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModals()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="saveUser()">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span> Create User
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div *ngIf="showEditModal" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0">Edit User Account</h5>
+      <button type="button" class="btn-close" (click)="closeModals()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">First Name</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.firstName" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Last Name</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.lastName" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Role</label>
+          <app-custom-select 
+            [options]="roleOptions" 
+            [(ngModel)]="formData.role">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Department</label>
+          <app-custom-select 
+            [options]="departmentOptions" 
+            [(ngModel)]="formData.departmentId"
+            [searchable]="true">
+          </app-custom-select>
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Position</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.position" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModals()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="updateUser()">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span> Save Changes
+      </button>
+    </div>
+  </div>
+</div>

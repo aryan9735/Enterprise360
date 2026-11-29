@@ -1,0 +1,104 @@
+<div class="login-page-wrapper">
+  <div class="login-card-container">
+    <div class="login-card">
+      <!-- Brand Header -->
+      <div class="login-header text-center">
+        <div class="brand-icon-box mx-auto">
+          <i class="bi bi-shield-lock-fill"></i>
+        </div>
+        <h2 class="app-brand-title">Enterprise<span>360</span></h2>
+        <p class="app-brand-subtitle">Unified Role-Based Enterprise Architecture</p>
+      </div>
+
+      <!-- Error Alert -->
+      <div *ngIf="errorMessage" class="alert alert-danger d-flex align-items-center mb-4 py-2" role="alert">
+        <i class="bi bi-exclamation-octagon-fill me-2 fs-5"></i>
+        <div>{{ errorMessage }}</div>
+      </div>
+
+      <!-- Login Form -->
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+        <div class="mb-3">
+          <label class="form-label">Corporate Email</label>
+          <div class="input-group">
+            <span class="input-group-text bg-white border-end-0 text-muted">
+              <i class="bi bi-envelope"></i>
+            </span>
+            <input
+              type="email"
+              class="form-control border-start-0"
+              formControlName="email"
+              placeholder="name&#64;bharattech.in"
+              [class.is-invalid]="loginForm.get('email')?.touched && loginForm.get('email')?.invalid"
+            />
+          </div>
+          <div *ngIf="loginForm.get('email')?.touched && loginForm.get('email')?.invalid" class="text-danger small mt-1">
+            Please enter a valid corporate email address.
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <label class="form-label">Password</label>
+          </div>
+          <div class="input-group">
+            <span class="input-group-text bg-white border-end-0 text-muted">
+              <i class="bi bi-lock"></i>
+            </span>
+            <input
+              [type]="showPassword ? 'text' : 'password'"
+              class="form-control border-start-0 border-end-0"
+              formControlName="password"
+              placeholder="••••••••"
+              [class.is-invalid]="loginForm.get('password')?.touched && loginForm.get('password')?.invalid"
+            />
+            <button
+              type="button"
+              class="btn btn-outline-secondary border-start-0 bg-white text-muted"
+              (click)="togglePasswordVisibility()"
+            >
+              <i class="bi" [class.bi-eye]="!showPassword" [class.bi-eye-slash]="showPassword"></i>
+            </button>
+          </div>
+          <div *ngIf="loginForm.get('password')?.touched && loginForm.get('password')?.invalid" class="text-danger small mt-1">
+            Password is required (minimum 6 characters).
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="rememberMe" formControlName="rememberMe" />
+            <label class="form-check-label text-muted small" for="rememberMe">Remember this device</label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 py-2 btn-login" [disabled]="loading">
+          <span *ngIf="loading" class="spinner-border spinner-border-sm me-2" role="status"></span>
+          <span>{{ loading ? 'Authenticating...' : 'Sign In to Portal' }}</span>
+        </button>
+      </form>
+
+      <!-- Quick Role Fillers for Testing -->
+      <div class="demo-accounts-box mt-4 pt-3 border-top">
+        <p class="text-center text-muted small fw-bold mb-2">QUICK TEST LOGIN ACCOUNTS</p>
+        <div class="d-grid gap-2">
+          <button type="button" class="btn btn-outline-dark btn-sm text-start d-flex justify-content-between align-items-center" (click)="fillDemo('admin')">
+            <span><i class="bi bi-shield-shaded text-primary me-2"></i><strong>Admin Portal:</strong> admin&#64;bharattech.in</span>
+            <span class="badge bg-primary">Admin</span>
+          </button>
+          <button type="button" class="btn btn-outline-dark btn-sm text-start d-flex justify-content-between align-items-center" (click)="fillDemo('manager')">
+            <span><i class="bi bi-diagram-3-fill text-info me-2"></i><strong>Manager Portal:</strong> rohan.deshmukh&#64;bharattech.in</span>
+            <span class="badge bg-info text-dark">Manager</span>
+          </button>
+          <button type="button" class="btn btn-outline-dark btn-sm text-start d-flex justify-content-between align-items-center" (click)="fillDemo('employee')">
+            <span><i class="bi bi-person-badge-fill text-success me-2"></i><strong>Employee Portal:</strong> priya.sharma&#64;bharattech.in</span>
+            <span class="badge bg-success">Employee</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="text-center mt-3 text-muted small">
+      Enterprise360 &copy; 2026. Production Role-Based System.
+    </div>
+  </div>
+</div>

@@ -1,0 +1,82 @@
+<div class="mb-4 d-flex justify-content-between align-items-center">
+  <div>
+    <h1 class="page-header-title">System & Security Configuration</h1>
+    <p class="page-header-subtitle">Global security parameters, authentication session policies, and corporate parameters.</p>
+  </div>
+  <button class="btn btn-ent-outline btn-sm" (click)="loadSettings()">
+    <i class="bi bi-arrow-clockwise"></i> Reload Settings
+  </button>
+</div>
+
+<div *ngIf="loading" class="spinner-container">
+  <div class="custom-spinner"></div>
+</div>
+
+<div *ngIf="!loading" class="row g-4">
+  <div class="col-lg-8">
+    <div class="ent-card">
+      <div class="ent-card-header">
+        <h2 class="ent-card-title">
+          <i class="bi bi-sliders text-primary"></i> Enterprise System Variables
+        </h2>
+      </div>
+      <div class="ent-card-body p-0">
+        <div class="table-responsive">
+          <table class="table ent-table">
+            <thead>
+              <tr>
+                <th>Configuration Key</th>
+                <th>Category</th>
+                <th style="width: 250px;">Configured Value</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let s of settings">
+                <td>
+                  <div class="fw-bold text-dark">{{ s.key }}</div>
+                  <div class="text-muted small">{{ s.description }}</div>
+                </td>
+                <td>
+                  <span class="badge bg-light text-dark border">{{ s.category }}</span>
+                </td>
+                <td>
+                  <input type="text" class="form-control form-control-sm" [(ngModel)]="s.value" />
+                </td>
+                <td class="text-end">
+                  <button class="btn btn-primary btn-sm" [disabled]="savingKey === s.key" (click)="saveSetting(s)">
+                    <span *ngIf="savingKey === s.key" class="spinner-border spinner-border-sm"></span>
+                    <span *ngIf="savingKey !== s.key"><i class="bi bi-check-lg"></i> Save</span>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="ent-card">
+      <div class="ent-card-header">
+        <h2 class="ent-card-title">
+          <i class="bi bi-shield-lock-fill text-success"></i> Security Status
+        </h2>
+      </div>
+      <div class="ent-card-body">
+        <div class="d-flex align-items-center gap-2 text-success fw-bold mb-3">
+          <i class="bi bi-patch-check-fill fs-4"></i>
+          <span>Production Security Policies Enforced</span>
+        </div>
+        <ul class="list-unstyled text-muted small">
+          <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i> JWT Token Lifetime: 120 minutes</li>
+          <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i> Cryptographic Refresh Token Rotation Active</li>
+          <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i> Server-Side Scoping Enforced</li>
+          <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i> PBKDF2 SHA-256 Password Hashes</li>
+          <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i> Automated Audit Trail Recording</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>

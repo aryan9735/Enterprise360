@@ -1,0 +1,134 @@
+<div class="mb-4 d-flex justify-content-between align-items-center">
+  <div>
+    <h1 class="page-header-title">My Department Team Roster</h1>
+    <p class="page-header-subtitle">Direct reports and engineers assigned to your department.</p>
+  </div>
+  <button class="btn btn-ent-outline btn-sm" (click)="loadTeam()">
+    <i class="bi bi-arrow-clockwise"></i> Refresh Team
+  </button>
+</div>
+
+<!-- Table Container -->
+<div class="ent-table-container">
+  <div class="table-controls">
+    <div class="input-group input-group-sm" style="max-width: 320px;">
+      <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+      <input type="text" class="form-control" placeholder="Search team members..." [(ngModel)]="searchTerm" (input)="loadTeam()" />
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="spinner-container">
+    <div class="custom-spinner"></div>
+  </div>
+
+  <div *ngIf="!loading && teamMembers.length === 0" class="empty-state">
+    <div class="empty-state-icon"><i class="bi bi-people"></i></div>
+    <div class="empty-state-title">No Team Members Found</div>
+    <div class="empty-state-text">No employees are currently assigned to your department.</div>
+  </div>
+
+  <div *ngIf="!loading && teamMembers.length > 0" class="table-responsive">
+    <table class="table ent-table">
+      <thead>
+        <tr>
+          <th>Team Member</th>
+          <th>Position / Role</th>
+          <th>Status</th>
+          <th>Location</th>
+          <th>Active Workload</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let m of teamMembers">
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="user-avatar-pill" style="background: #0284c7;">
+                {{ m.firstName[0] }}{{ m.lastName[0] }}
+              </div>
+              <div>
+                <div class="fw-bold text-dark">{{ m.fullName }}</div>
+                <div class="text-muted small">{{ m.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td>{{ m.position }}</td>
+          <td>
+            <span class="ent-badge" [ngClass]="{
+              'ent-badge-success': m.status === 1,
+              'ent-badge-warning': m.status === 2,
+              'ent-badge-danger': m.status === 3
+            }">
+              {{ m.status === 1 ? 'Active' : m.status === 2 ? 'On Leave' : 'Inactive' }}
+            </span>
+          </td>
+          <td>{{ m.location || 'HQ' }}</td>
+          <td>
+            <span class="badge bg-light text-dark border me-1">{{ m.activeProjectsCount }} projects</span>
+            <span class="badge bg-warning text-dark">{{ m.pendingTasksCount }} tasks</span>
+          </td>
+          <td class="text-end">
+            <button class="btn btn-outline-primary btn-sm" (click)="viewMember(m)">
+              <i class="bi bi-eye"></i> View Profile
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Team Member Details Modal -->
+<div *ngIf="selectedMember" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0">{{ selectedMember.fullName }}</h5>
+      <button type="button" class="btn-close" (click)="closeModal()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="d-flex align-items-center gap-3 mb-4 p-3 bg-light rounded-3">
+        <div class="user-avatar-pill" style="width: 50px; height: 50px; font-size: 1.2rem; background: #0284c7;">
+          {{ selectedMember.firstName[0] }}{{ selectedMember.lastName[0] }}
+        </div>
+        <div>
+          <div class="fw-bold text-dark fs-6">{{ selectedMember.fullName }}</div>
+          <div class="text-muted small">{{ selectedMember.position }} &bull; {{ selectedMember.departmentName }}</div>
+        </div>
+      </div>
+
+      <div class="row g-3 small">
+        <div class="col-6">
+          <label class="text-muted fw-bold">Email:</label>
+          <div class="text-dark">{{ selectedMember.email }}</div>
+        </div>
+        <div class="col-6">
+          <label class="text-muted fw-bold">Phone:</label>
+          <div class="text-dark">{{ selectedMember.phone || 'N/A' }}</div>
+        </div>
+        <div class="col-6">
+          <label class="text-muted fw-bold">Location:</label>
+          <div class="text-dark">{{ selectedMember.location || 'Headquarters' }}</div>
+        </div>
+        <div class="col-6">
+          <label class="text-muted fw-bold">Hire Date:</label>
+          <div class="text-dark">{{ selectedMember.hireDate | date:'mediumDate' }}</div>
+        </div>
+        <div class="col-12" *ngIf="selectedMember.skills">
+          <label class="text-muted fw-bold">Key Skills:</label>
+          <div class="d-flex flex-wrap gap-1 mt-1">
+            <span *ngFor="let s of selectedMember.skills.split(',')" class="badge bg-secondary">
+              {{ s.trim() }}
+            </span>
+          </div>
+        </div>
+        <div class="col-12" *ngIf="selectedMember.bio">
+          <label class="text-muted fw-bold">Biography:</label>
+          <p class="text-dark mb-0">{{ selectedMember.bio }}</p>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-primary btn-sm" (click)="closeModal()">Close</button>
+    </div>
+  </div>
+</div>

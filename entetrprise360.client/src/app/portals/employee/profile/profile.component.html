@@ -1,0 +1,70 @@
+<div class="mb-4">
+  <h1 class="page-header-title">My Professional Profile</h1>
+  <p class="page-header-subtitle">Your organizational identity, job title, skills, and reporting chain.</p>
+</div>
+
+<div *ngIf="loading" class="spinner-container">
+  <div class="custom-spinner"></div>
+</div>
+
+<div *ngIf="!loading && profile" class="row g-4">
+  <div class="col-lg-4">
+    <div class="ent-card text-center p-4">
+      <div class="user-avatar-pill mx-auto mb-3" style="width: 72px; height: 72px; font-size: 1.8rem; background: #059669;">
+        {{ profile.firstName[0] }}{{ profile.lastName[0] }}
+      </div>
+      <h3 class="fw-bold text-dark mb-1">{{ profile.fullName }}</h3>
+      <p class="text-muted small mb-2">{{ profile.position }}</p>
+      <span class="badge bg-success-subtle text-success mb-3">Active Staff</span>
+
+      <div class="border-top pt-3 text-start small text-muted">
+        <div class="mb-2"><i class="bi bi-envelope text-primary me-2"></i> {{ profile.email }}</div>
+        <div class="mb-2"><i class="bi bi-telephone text-primary me-2"></i> {{ profile.phone || 'Not specified' }}</div>
+        <div class="mb-2"><i class="bi bi-geo-alt text-danger me-2"></i> {{ profile.location || 'Headquarters' }}</div>
+        <div><i class="bi bi-calendar-check text-info me-2"></i> Joined {{ profile.hireDate | date:'MMMM yyyy' }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="ent-card mb-4">
+      <div class="ent-card-header">
+        <h2 class="ent-card-title">
+          <i class="bi bi-building text-primary"></i> Department & Reporting Hierarchy
+        </h2>
+      </div>
+      <div class="ent-card-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="text-muted small fw-bold">Department:</label>
+            <div class="fw-semibold text-dark fs-6">{{ profile.departmentName || 'Not Assigned' }}</div>
+          </div>
+          <div class="col-md-6">
+            <label class="text-muted small fw-bold">Reporting Manager:</label>
+            <div class="fw-semibold text-dark fs-6">{{ profile.managerName || 'Executive Management' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ent-card">
+      <div class="ent-card-header">
+        <h2 class="ent-card-title">
+          <i class="bi bi-code-slash text-success"></i> Skills & Expertise
+        </h2>
+      </div>
+      <div class="ent-card-body">
+        <div *ngIf="profile.skills" class="d-flex flex-wrap gap-2 mb-3">
+          <span *ngFor="let s of profile.skills.split(',')" class="badge bg-primary fs-6 px-3 py-2">
+            {{ s.trim() }}
+          </span>
+        </div>
+
+        <div *ngIf="profile.bio">
+          <label class="text-muted small fw-bold mb-1">About Me:</label>
+          <p class="text-dark">{{ profile.bio }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

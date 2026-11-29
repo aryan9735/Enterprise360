@@ -1,0 +1,94 @@
+<div class="mb-4 d-flex justify-content-between align-items-center">
+  <div>
+    <h1 class="page-header-title">Enterprise Security Audit Logs</h1>
+    <p class="page-header-subtitle">Immutable audit trail of all authentication events, CRUD operations, and permission changes.</p>
+  </div>
+  <button class="btn btn-ent-outline btn-sm" (click)="loadLogs(1)">
+    <i class="bi bi-arrow-clockwise"></i> Refresh Log Stream
+  </button>
+</div>
+
+<!-- Table Card -->
+<div class="ent-table-container">
+  <div class="table-controls">
+    <div class="d-flex gap-2 flex-grow-1" style="max-width: 540px;">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+        <input type="text" class="form-control" placeholder="Search by user email, action or details..." [(ngModel)]="searchTerm" (input)="onSearch()" />
+      </div>
+      <div style="min-width: 190px;">
+        <app-custom-select 
+          [options]="actionOptions" 
+          [(ngModel)]="selectedAction" 
+          (valueChange)="onSearch()"
+          placeholder="All Actions">
+        </app-custom-select>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="spinner-container">
+    <div class="custom-spinner"></div>
+  </div>
+
+  <div *ngIf="!loading && logs.length === 0" class="empty-state">
+    <div class="empty-state-icon"><i class="bi bi-shield-check"></i></div>
+    <div class="empty-state-title">No Audit Logs Found</div>
+    <div class="empty-state-text">No security events match the query.</div>
+  </div>
+
+  <div *ngIf="!loading && logs.length > 0" class="table-responsive">
+    <table class="table ent-table">
+      <thead>
+        <tr>
+          <th>Timestamp (UTC)</th>
+          <th>Actor Email</th>
+          <th>Action</th>
+          <th>Entity</th>
+          <th>Details</th>
+          <th>IP Address</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let l of logs">
+          <td class="text-muted small" style="white-space: nowrap;">
+            {{ l.timestamp | date:'yyyy-MM-dd HH:mm:ss' }}
+          </td>
+          <td>
+            <span class="fw-semibold text-dark">{{ l.userEmail }}</span>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="{
+              'bg-success': l.action.includes('SUCCESS') || l.action.includes('CREATE'),
+              'bg-danger': l.action.includes('FAIL') || l.action.includes('DELETE'),
+              'bg-warning text-dark': l.action.includes('UPDATE'),
+              'bg-secondary': !l.action.includes('SUCCESS') && !l.action.includes('FAIL') && !l.action.includes('CREATE') && !l.action.includes('UPDATE')
+            }">
+              {{ l.action }}
+            </span>
+          </td>
+          <td>
+            <span class="badge bg-light text-dark border">{{ l.entityName }}</span>
+          </td>
+          <td class="small text-muted">{{ l.details || '—' }}</td>
+          <td class="small text-muted font-monospace">{{ l.ipAddress || 'Local' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination Controls -->
+  <div *ngIf="pagedResult && pagedResult.totalPages > 1" class="p-3 border-top d-flex justify-content-between align-items-center bg-light">
+    <span class="text-muted small">
+      Showing page {{ pagedResult.pageIndex }} of {{ pagedResult.totalPages }} ({{ pagedResult.totalCount }} total events)
+    </span>
+    <div class="btn-group btn-group-sm">
+      <button class="btn btn-outline-secondary" [disabled]="!pagedResult.hasPreviousPage" (click)="loadLogs(currentPage - 1)">
+        &larr; Previous
+      </button>
+      <button class="btn btn-outline-secondary" [disabled]="!pagedResult.hasNextPage" (click)="loadLogs(currentPage + 1)">
+        Next &rarr;
+      </button>
+    </div>
+  </div>
+</div>

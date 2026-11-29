@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="entetrprise360.client/entetrprise360.client.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="Entetrprise360.Server/Entetrprise360.Server.csproj" />
+</Solution>

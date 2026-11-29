@@ -1,0 +1,130 @@
+<div class="mb-4 d-flex justify-content-between align-items-center">
+  <div>
+    <h1 class="page-header-title">My Documents & Corporate Vault</h1>
+    <p class="page-header-subtitle">Access enterprise policies, technical specifications, and project documents.</p>
+  </div>
+  <button class="btn btn-primary" (click)="openUploadModal()">
+    <i class="bi bi-cloud-arrow-up me-1"></i> Upload Document
+  </button>
+</div>
+
+<div class="ent-table-container">
+  <div class="table-controls">
+    <div class="input-group input-group-sm" style="max-width: 320px;">
+      <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+      <input type="text" class="form-control" placeholder="Search documents..." [(ngModel)]="searchTerm" (input)="loadDocuments()" />
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="spinner-container">
+    <div class="custom-spinner"></div>
+  </div>
+
+  <div *ngIf="!loading && documents.length === 0" class="empty-state">
+    <div class="empty-state-icon"><i class="bi bi-folder-x"></i></div>
+    <div class="empty-state-title">No Documents Available</div>
+    <div class="empty-state-text">No accessible files found.</div>
+  </div>
+
+  <div *ngIf="!loading && documents.length > 0" class="table-responsive">
+    <table class="table ent-table">
+      <thead>
+        <tr>
+          <th>Document</th>
+          <th>Category</th>
+          <th>Scope</th>
+          <th>Size</th>
+          <th>Uploaded By</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let doc of documents">
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-file-pdf text-danger fs-4" *ngIf="doc.fileType === 'PDF'"></i>
+              <i class="bi bi-file-earmark-zip text-warning fs-4" *ngIf="doc.fileType === 'ZIP'"></i>
+              <i class="bi bi-file-earmark-word text-primary fs-4" *ngIf="doc.fileType === 'DOCX' || doc.fileType === 'DOC'"></i>
+              <i class="bi bi-file-earmark-excel text-success fs-4" *ngIf="doc.fileType === 'XLSX' || doc.fileType === 'XLS'"></i>
+              <i class="bi bi-file-earmark-text text-secondary fs-4" *ngIf="doc.fileType !== 'PDF' && doc.fileType !== 'ZIP' && doc.fileType !== 'DOCX' && doc.fileType !== 'XLSX'"></i>
+              <div>
+                <div class="fw-bold text-dark">{{ doc.title }}</div>
+                <div class="text-muted small">{{ doc.fileName }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="badge bg-light text-dark border">{{ doc.category }}</span>
+          </td>
+          <td>{{ doc.projectName || doc.departmentName || 'Organization' }}</td>
+          <td>{{ formatSize(doc.fileSizeBytes) }}</td>
+          <td>{{ doc.uploadedByName }}</td>
+          <td class="text-end">
+            <button class="btn btn-outline-primary btn-sm" (click)="downloadDocument(doc)" title="Download Document">
+              <i class="bi bi-download me-1"></i> Download
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Upload Modal -->
+<div *ngIf="showUploadModal" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0 d-flex align-items-center gap-2">
+        <i class="bi bi-cloud-arrow-up-fill text-primary"></i> Upload Document
+      </h5>
+      <button type="button" class="btn-close" (click)="closeModal()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="row g-3">
+        <!-- REAL FILE SELECTION INPUT -->
+        <div class="col-md-12">
+          <label class="form-label fw-bold">Select File from Computer *</label>
+          <input type="file" class="form-control" (change)="onFileSelected($event)" />
+          <div *ngIf="selectedFileName" class="mt-2 p-2 bg-light border rounded d-flex align-items-center justify-content-between small">
+            <div>
+              <i class="bi bi-file-earmark-check-fill text-success me-1"></i>
+              <strong>{{ selectedFileName }}</strong>
+            </div>
+            <span class="badge bg-secondary">{{ formatSize(selectedFileSize) }}</span>
+          </div>
+        </div>
+
+        <div class="col-md-12">
+          <label class="form-label fw-bold">Document Title *</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.title" placeholder="e.g. Sprint Deliverable Spec" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Category</label>
+          <app-custom-select 
+            [options]="categoryOptions" 
+            [(ngModel)]="formData.category" 
+            placeholder="Select Category">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">File Format</label>
+          <app-custom-select 
+            [options]="fileTypeOptions" 
+            [(ngModel)]="formData.fileType" 
+            placeholder="Select Format">
+          </app-custom-select>
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Summary / Description</label>
+          <textarea class="form-control" rows="2" [(ngModel)]="formData.description" placeholder="Brief notes on this file..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="saveDocument()">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span> Upload
+      </button>
+    </div>
+  </div>
+</div>

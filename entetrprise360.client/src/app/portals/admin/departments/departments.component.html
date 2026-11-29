@@ -1,0 +1,164 @@
+<div class="mb-4 d-flex justify-content-between align-items-center">
+  <div>
+    <h1 class="page-header-title">Enterprise Departments</h1>
+    <p class="page-header-subtitle">Corporate business divisions, leadership structure, and operating budgets.</p>
+  </div>
+  <button class="btn btn-ent-primary" (click)="openCreateModal()">
+    <i class="bi bi-plus-circle-fill"></i> New Department
+  </button>
+</div>
+
+<!-- Departments Cards Grid -->
+<div *ngIf="loading" class="spinner-container">
+  <div class="custom-spinner"></div>
+</div>
+
+<div *ngIf="!loading && departments.length === 0" class="empty-state">
+  <div class="empty-state-icon"><i class="bi bi-buildings"></i></div>
+  <div class="empty-state-title">No Departments Found</div>
+  <div class="empty-state-text">No corporate divisions configured.</div>
+</div>
+
+<div *ngIf="!loading && departments.length > 0" class="row g-4">
+  <div *ngFor="let d of departments" class="col-lg-6 col-xl-4">
+    <div class="ent-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="ent-card-header">
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-primary fs-6">{{ d.code }}</span>
+            <span class="fw-bold text-dark fs-6">{{ d.name }}</span>
+          </div>
+          <div class="dropdown">
+            <button class="btn btn-light btn-sm" (click)="openEditModal(d)" title="Edit">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="btn btn-light btn-sm text-danger ms-1" (click)="deleteDepartment(d)" title="Delete" *ngIf="d.employeeCount === 0">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+        </div>
+        <div class="ent-card-body">
+          <p class="text-muted small mb-3">{{ d.description || 'No description provided.' }}</p>
+
+          <div class="bg-light p-3 rounded-3 mb-3">
+            <div class="d-flex justify-content-between text-muted small mb-1">
+              <span>Department Head:</span>
+              <span class="fw-bold text-dark">{{ d.managerName || 'Unassigned' }}</span>
+            </div>
+            <div class="d-flex justify-content-between text-muted small mb-1">
+              <span>Location:</span>
+              <span class="text-dark">{{ d.location || 'Headquarters' }}</span>
+            </div>
+            <div class="d-flex justify-content-between text-muted small">
+              <span>Annual Budget:</span>
+              <span class="fw-bold text-success">{{ d.budget ? ('₹' + (d.budget | number)) : '₹0' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 border-top bg-light d-flex justify-content-between text-muted small">
+        <span><i class="bi bi-people-fill text-primary"></i> <strong>{{ d.employeeCount }}</strong> Staff Members</span>
+        <span><i class="bi bi-kanban-fill text-info"></i> <strong>{{ d.projectCount }}</strong> Projects</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Department Modal -->
+<div *ngIf="showCreateModal" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0">Add Department</h5>
+      <button type="button" class="btn-close" (click)="closeModals()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="row g-3">
+        <div class="col-md-8">
+          <label class="form-label">Department Name *</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.name" placeholder="e.g. Artificial Intelligence" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Code (2-5 letters) *</label>
+          <input type="text" class="form-control text-uppercase" [(ngModel)]="formData.code" placeholder="AI" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Description</label>
+          <textarea class="form-control" rows="2" [(ngModel)]="formData.description"></textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Department Manager</label>
+          <app-custom-select 
+            [options]="managerOptions" 
+            [(ngModel)]="formData.managerId" 
+            placeholder="Select Manager"
+            [searchable]="true">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Operating Budget (₹)</label>
+          <input type="number" class="form-control" [(ngModel)]="formData.budget" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Office / Floor Location</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.location" placeholder="Floor 4, Building B" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModals()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="saveDepartment()">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span> Save Department
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Department Modal -->
+<div *ngIf="showEditModal" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0">Edit Department</h5>
+      <button type="button" class="btn-close" (click)="closeModals()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="row g-3">
+        <div class="col-md-8">
+          <label class="form-label">Department Name</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.name" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Code</label>
+          <input type="text" class="form-control text-uppercase" [(ngModel)]="formData.code" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Description</label>
+          <textarea class="form-control" rows="2" [(ngModel)]="formData.description"></textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Manager</label>
+          <app-custom-select 
+            [options]="managerOptions" 
+            [(ngModel)]="formData.managerId" 
+            placeholder="Select Manager"
+            [searchable]="true">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Budget (₹)</label>
+          <input type="number" class="form-control" [(ngModel)]="formData.budget" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Location</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.location" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModals()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="updateDepartment()">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span> Save Changes
+      </button>
+    </div>
+  </div>
+</div>

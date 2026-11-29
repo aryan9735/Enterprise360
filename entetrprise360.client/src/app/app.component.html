@@ -1,0 +1,27 @@
+<!-- Global Toast Notifications Overlay -->
+<div class="toast-container-custom">
+  <div
+    *ngFor="let toast of (toastService.toasts$ | async)"
+    class="toast-custom"
+    [ngClass]="toast.type"
+  >
+    <i class="bi fs-5" [ngClass]="{
+      'bi-check-circle-fill text-success': toast.type === 'success',
+      'bi-exclamation-triangle-fill text-danger': toast.type === 'danger',
+      'bi-exclamation-octagon-fill text-warning': toast.type === 'warning',
+      'bi-info-circle-fill text-info': toast.type === 'info'
+    }"></i>
+    <div class="flex-grow-1">
+      <div *ngIf="toast.title" class="fw-bold small text-dark">{{ toast.title }}</div>
+      <div class="small text-muted">{{ toast.message }}</div>
+    </div>
+    <button type="button" class="btn-close ms-auto" (click)="toastService.remove(toast.id)"></button>
+  </div>
+</div>
+
+<!-- Global Confirmation Modal Overlay -->
+<app-confirm-modal></app-confirm-modal>
+
+<!-- Primary Portal Router Outlet -->
+<router-outlet></router-outlet>
+

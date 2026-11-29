@@ -1,0 +1,120 @@
+<div class="portal-wrapper">
+  <!-- Mobile Backdrop -->
+  <div *ngIf="mobileMenuOpen" class="sidebar-backdrop" (click)="closeMobileMenu()"></div>
+
+  <!-- Manager Sidebar -->
+  <aside class="portal-sidebar manager-theme" [class.show-mobile]="mobileMenuOpen">
+    <div class="sidebar-brand">
+      <div class="brand-logo">
+        <i class="bi bi-diagram-3"></i>
+      </div>
+      <div class="brand-text">
+        <span class="app-title">Enterprise360</span>
+        <span class="portal-tag text-sky-300">MANAGER PORTAL</span>
+      </div>
+    </div>
+
+    <div class="sidebar-nav">
+      <div class="nav-section-title">Team Operations</div>
+      <a routerLink="/manager/dashboard" routerLinkActive="active" class="nav-item-link" (click)="closeMobileMenu()">
+        <i class="bi bi-speedometer2"></i>
+        <span>Dashboard</span>
+      </a>
+      <a routerLink="/manager/team" routerLinkActive="active" class="nav-item-link" (click)="closeMobileMenu()">
+        <i class="bi bi-people-fill"></i>
+        <span>My Team</span>
+      </a>
+
+      <div class="nav-section-title">Project & Workload</div>
+      <a routerLink="/manager/projects" routerLinkActive="active" class="nav-item-link" (click)="closeMobileMenu()">
+        <i class="bi bi-kanban"></i>
+        <span>Department Projects</span>
+      </a>
+      <a routerLink="/manager/tasks" routerLinkActive="active" class="nav-item-link" (click)="closeMobileMenu()">
+        <i class="bi bi-list-task"></i>
+        <span>Team Tasks</span>
+      </a>
+      <a routerLink="/manager/meetings" routerLinkActive="active" class="nav-item-link" (click)="closeMobileMenu()">
+        <i class="bi bi-calendar2-week"></i>
+        <span>Team Meetings</span>
+      </a>
+      <a routerLink="/manager/documents" routerLinkActive="active" class="nav-item-link" (click)="closeMobileMenu()">
+        <i class="bi bi-file-earmark-text"></i>
+        <span>Shared Documents</span>
+      </a>
+
+      <div class="nav-section-title">Insights & Alerts</div>
+      <a routerLink="/manager/notifications" routerLinkActive="active" class="nav-item-link" (click)="closeMobileMenu()">
+        <i class="bi bi-bell"></i>
+        <span>Notifications</span>
+      </a>
+      <a routerLink="/manager/reports" routerLinkActive="active" class="nav-item-link" (click)="closeMobileMenu()">
+        <i class="bi bi-bar-chart-line"></i>
+        <span>Team Performance</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <div class="portal-main">
+    <!-- Top Header -->
+    <header class="portal-header">
+      <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-outline-secondary d-lg-none p-1 px-2" (click)="toggleMobileMenu()">
+          <i class="bi bi-list fs-5"></i>
+        </button>
+        <span class="header-role-badge role-badge-manager">
+          <i class="bi bi-briefcase"></i> Manager / {{ currentUser?.departmentName || 'Department Lead' }}
+        </span>
+      </div>
+
+      <div class="d-flex align-items-center gap-3">
+        <!-- Notification Dropdown -->
+        <div class="position-relative">
+          <button class="btn-header-icon position-relative" (click)="toggleNotifications()" title="Notifications">
+            <i class="bi bi-bell fs-6"></i>
+            <span *ngIf="unreadCount > 0" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.65rem;">
+              {{ unreadCount }}
+            </span>
+          </button>
+
+          <!-- Dropdown Popover -->
+          <div *ngIf="showNotificationsDropdown" class="position-absolute end-0 mt-2 bg-white rounded-3 shadow-lg border p-0" style="width: 320px; z-index: 1040;">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-light rounded-top-3">
+              <span class="fw-bold small">Team Notifications</span>
+              <button class="btn btn-link btn-sm p-0 text-decoration-none small" (click)="markAllRead()">Mark all read</button>
+            </div>
+            <div class="p-2" style="max-height: 280px; overflow-y: auto;">
+              <div *ngIf="notifications.length === 0" class="text-center text-muted small p-3">
+                No new notifications
+              </div>
+              <div *ngFor="let n of notifications" class="p-2 border-bottom small rounded-2 mb-1" [class.bg-light]="!n.isRead">
+                <div class="fw-bold text-dark">{{ n.title }}</div>
+                <div class="text-muted mt-1">{{ n.message }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- User Profile Capsule -->
+        <div class="user-profile-header-pill">
+          <div class="user-avatar-pill" style="background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%);">
+            {{ currentUser?.firstName?.[0] || 'M' }}{{ currentUser?.lastName?.[0] || 'G' }}
+          </div>
+          <div class="d-none d-md-flex flex-column text-start">
+            <span class="user-name">{{ currentUser?.firstName }} {{ currentUser?.lastName }}</span>
+            <span class="user-email">{{ currentUser?.position || 'Department Manager' }}</span>
+          </div>
+          <button class="btn-header-logout" title="Sign Out" (click)="logout()">
+            <i class="bi bi-box-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Dynamic Router Outlet -->
+    <main class="portal-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

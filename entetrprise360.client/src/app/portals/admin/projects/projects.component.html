@@ -1,0 +1,282 @@
+<div class="mb-4 d-flex justify-content-between align-items-center">
+  <div>
+    <h1 class="page-header-title">Enterprise Projects Portfolio</h1>
+    <p class="page-header-subtitle">Cross-departmental programs, budget trackers, and team allocations.</p>
+  </div>
+  <button class="btn btn-ent-primary" (click)="openCreateModal()">
+    <i class="bi bi-folder-plus"></i> New Project
+  </button>
+</div>
+
+<!-- Table Card -->
+<div class="ent-table-container">
+  <div class="table-controls">
+    <div class="d-flex gap-2 flex-grow-1" style="max-width: 600px;">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+        <input type="text" class="form-control" placeholder="Search projects..." [(ngModel)]="searchTerm" (input)="loadProjects()" />
+      </div>
+      <div style="min-width: 170px;">
+        <app-custom-select 
+          [options]="deptFilterOptions" 
+          [(ngModel)]="selectedDeptId" 
+          (valueChange)="loadProjects()"
+          size="sm">
+        </app-custom-select>
+      </div>
+      <div style="min-width: 150px;">
+        <app-custom-select 
+          [options]="statusFilterOptions" 
+          [(ngModel)]="selectedStatus" 
+          (valueChange)="loadProjects()"
+          size="sm">
+        </app-custom-select>
+      </div>
+    </div>
+    <button class="btn btn-ent-outline btn-sm" (click)="loadProjects()">
+      <i class="bi bi-arrow-clockwise"></i>
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="spinner-container">
+    <div class="custom-spinner"></div>
+  </div>
+
+  <div *ngIf="!loading && projects.length === 0" class="empty-state">
+    <div class="empty-state-icon"><i class="bi bi-kanban"></i></div>
+    <div class="empty-state-title">No Projects Found</div>
+    <div class="empty-state-text">No enterprise deliverables match your criteria.</div>
+  </div>
+
+  <div *ngIf="!loading && projects.length > 0" class="table-responsive">
+    <table class="table ent-table">
+      <thead>
+        <tr>
+          <th>Project</th>
+          <th>Department</th>
+          <th>Lead</th>
+          <th>Status</th>
+          <th>Progress</th>
+          <th>Budget</th>
+          <th>Team / Tasks</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of projects">
+          <td>
+            <div class="fw-bold text-dark">{{ p.name }}</div>
+            <div class="text-muted small"><span class="badge bg-secondary me-1">{{ p.code }}</span> {{ p.description }}</div>
+          </td>
+          <td>
+            <span class="badge bg-light text-dark border">{{ p.departmentName || '—' }}</span>
+          </td>
+          <td>{{ p.managerName || 'Unassigned' }}</td>
+          <td>
+            <span class="ent-badge" [ngClass]="{
+              'ent-badge-primary': p.status === 2,
+              'ent-badge-warning': p.status === 1 || p.status === 3,
+              'ent-badge-success': p.status === 4,
+              'ent-badge-danger': p.status === 5
+            }">
+              {{ p.status === 2 ? 'Active' : p.status === 1 ? 'Planning' : p.status === 4 ? 'Completed' : 'On Hold' }}
+            </span>
+          </td>
+          <td style="min-width: 140px;">
+            <div class="d-flex justify-content-between text-muted small mb-1">
+              <span>{{ p.progressPercentage }}%</span>
+            </div>
+            <div class="progress" style="height: 6px;">
+              <div class="progress-bar bg-primary" [style.width.%]="p.progressPercentage"></div>
+            </div>
+          </td>
+          <td class="fw-semibold text-dark">
+            {{ p.budget ? ('₹' + (p.budget | number)) : '—' }}
+          </td>
+          <td>
+            <span class="badge bg-light text-dark border me-1">{{ p.memberCount }} members</span>
+            <span class="badge bg-info text-dark">{{ p.completedTaskCount }}/{{ p.taskCount }} tasks</span>
+          </td>
+          <td class="text-end">
+            <button class="btn btn-outline-secondary btn-sm me-1" (click)="openEditModal(p)" title="Edit">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="btn btn-outline-danger btn-sm" (click)="deleteProject(p)" title="Delete">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Create Project Modal -->
+<div *ngIf="showCreateModal" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom modal-lg">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0">Create Enterprise Project</h5>
+      <button type="button" class="btn-close" (click)="closeModals()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="row g-3">
+        <div class="col-md-8">
+          <label class="form-label">Project Title *</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.name" placeholder="e.g. Next-Gen Mobile Client" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Project Code *</label>
+          <input type="text" class="form-control text-uppercase" [(ngModel)]="formData.code" placeholder="PRJ-ENG-03" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Scope & Description</label>
+          <textarea class="form-control" rows="2" [(ngModel)]="formData.description"></textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Department</label>
+          <app-custom-select 
+            [options]="deptFormOptions" 
+            [(ngModel)]="formData.departmentId"
+            [searchable]="true">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Project Manager</label>
+          <app-custom-select 
+            [options]="managerFormOptions" 
+            [(ngModel)]="formData.managerId"
+            [searchable]="true">
+          </app-custom-select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Status</label>
+          <app-custom-select 
+            [options]="statusOptions" 
+            [(ngModel)]="formData.status">
+          </app-custom-select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Priority</label>
+          <app-custom-select 
+            [options]="priorityOptions" 
+            [(ngModel)]="formData.priority">
+          </app-custom-select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Initial Progress (%)</label>
+          <input type="number" class="form-control" [(ngModel)]="formData.progressPercentage" min="0" max="100" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Start Date</label>
+          <input type="date" class="form-control" [(ngModel)]="formData.startDate" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Target Completion Date</label>
+          <input type="date" class="form-control" [(ngModel)]="formData.endDate" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Allocated Project Budget (₹)</label>
+          <input type="number" class="form-control" [(ngModel)]="formData.budget" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Assigned Team Contributors</label>
+          <div class="border rounded-3 p-2 d-flex flex-wrap gap-2" style="max-height: 120px; overflow-y: auto;">
+            <div *ngFor="let e of employees" class="form-check form-check-inline m-0">
+              <button type="button" class="btn btn-sm" [ngClass]="isMemberSelected(e.id) ? 'btn-primary' : 'btn-outline-secondary'" (click)="toggleMember(e.id)">
+                <i class="bi" [class.bi-check]="isMemberSelected(e.id)" [class.bi-plus]="!isMemberSelected(e.id)"></i>
+                {{ e.fullName }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModals()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="saveProject()">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span> Save Project
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Project Modal -->
+<div *ngIf="showEditModal" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom modal-lg">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0">Edit Project</h5>
+      <button type="button" class="btn-close" (click)="closeModals()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="row g-3">
+        <div class="col-md-8">
+          <label class="form-label">Project Title</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.name" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Project Code</label>
+          <input type="text" class="form-control text-uppercase" [(ngModel)]="formData.code" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Description</label>
+          <textarea class="form-control" rows="2" [(ngModel)]="formData.description"></textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Department</label>
+          <app-custom-select 
+            [options]="deptFormOptions" 
+            [(ngModel)]="formData.departmentId"
+            [searchable]="true">
+          </app-custom-select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Manager</label>
+          <app-custom-select 
+            [options]="managerFormOptions" 
+            [(ngModel)]="formData.managerId"
+            [searchable]="true">
+          </app-custom-select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Status</label>
+          <app-custom-select 
+            [options]="statusOptions" 
+            [(ngModel)]="formData.status">
+          </app-custom-select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Priority</label>
+          <app-custom-select 
+            [options]="priorityOptions" 
+            [(ngModel)]="formData.priority">
+          </app-custom-select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Progress (%)</label>
+          <input type="number" class="form-control" [(ngModel)]="formData.progressPercentage" min="0" max="100" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Allocated Budget (₹)</label>
+          <input type="number" class="form-control" [(ngModel)]="formData.budget" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Team Members</label>
+          <div class="border rounded-3 p-2 d-flex flex-wrap gap-2" style="max-height: 120px; overflow-y: auto;">
+            <div *ngFor="let e of employees" class="form-check form-check-inline m-0">
+              <button type="button" class="btn btn-sm" [ngClass]="isMemberSelected(e.id) ? 'btn-primary' : 'btn-outline-secondary'" (click)="toggleMember(e.id)">
+                <i class="bi" [class.bi-check]="isMemberSelected(e.id)" [class.bi-plus]="!isMemberSelected(e.id)"></i>
+                {{ e.fullName }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModals()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="updateProject()">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span> Save Changes
+      </button>
+    </div>
+  </div>
+</div>

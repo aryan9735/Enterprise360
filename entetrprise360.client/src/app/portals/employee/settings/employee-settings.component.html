@@ -1,0 +1,64 @@
+<div class="mb-4">
+  <h1 class="page-header-title">Account & Security Settings</h1>
+  <p class="page-header-subtitle">Manage password security, personal notification preferences, and active credentials.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="ent-card">
+      <div class="ent-card-header">
+        <h2 class="ent-card-title">
+          <i class="bi bi-key-fill text-primary"></i> Change Account Password
+        </h2>
+      </div>
+      <div class="ent-card-body">
+        <form (ngSubmit)="updatePassword()">
+          <div class="mb-3">
+            <label class="form-label">Current Password *</label>
+            <input type="password" class="form-control" [(ngModel)]="currentPassword" name="currentPassword" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">New Password *</label>
+            <input type="password" class="form-control" [(ngModel)]="newPassword" name="newPassword" placeholder="Minimum 6 characters" required />
+          </div>
+          <div class="mb-4">
+            <label class="form-label">Confirm New Password *</label>
+            <input type="password" class="form-control" [(ngModel)]="confirmPassword" name="confirmPassword" required />
+          </div>
+          <button type="submit" class="btn btn-primary" [disabled]="submitting">
+            <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span>
+            Update Password
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="ent-card">
+      <div class="ent-card-header">
+        <h2 class="ent-card-title">
+          <i class="bi bi-person-badge text-emerald-600"></i> Active Session Information
+        </h2>
+      </div>
+      <div class="ent-card-body">
+        <div class="mb-3">
+          <label class="text-muted small fw-bold">Signed In As:</label>
+          <div class="fw-bold text-dark">{{ authService.currentUserValue?.firstName }} {{ authService.currentUserValue?.lastName }}</div>
+        </div>
+        <div class="mb-3">
+          <label class="text-muted small fw-bold">Role Portal Level:</label>
+          <div>
+            <span class="badge role-badge-employee px-3 py-1 fw-bold">
+              {{ authService.role }}
+            </span>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="text-muted small fw-bold">Corporate Email:</label>
+          <div class="text-dark">{{ authService.currentUserValue?.email }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

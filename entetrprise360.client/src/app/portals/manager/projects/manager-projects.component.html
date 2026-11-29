@@ -1,0 +1,273 @@
+<div class="mb-4 d-flex justify-content-between align-items-center">
+  <div>
+    <h1 class="page-header-title">Department Projects</h1>
+    <p class="page-header-subtitle">Projects and milestone deliverables managed by your team.</p>
+  </div>
+  <button class="btn btn-primary" (click)="openCreateModal()">
+    <i class="bi bi-folder-plus"></i> New Project Deliverable
+  </button>
+</div>
+
+<!-- Projects Table -->
+<div class="ent-table-container">
+  <div class="table-controls">
+    <div class="input-group input-group-sm" style="max-width: 320px;">
+      <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+      <input type="text" class="form-control" placeholder="Search projects..." [(ngModel)]="searchTerm" (input)="loadProjects()" />
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="spinner-container">
+    <div class="custom-spinner"></div>
+  </div>
+
+  <div *ngIf="!loading && projects.length === 0" class="empty-state">
+    <div class="empty-state-icon"><i class="bi bi-kanban"></i></div>
+    <div class="empty-state-title">No Projects Found</div>
+    <div class="empty-state-text">No active project initiatives found for your department.</div>
+  </div>
+
+  <div *ngIf="!loading && projects.length > 0" class="table-responsive">
+    <table class="table ent-table">
+      <thead>
+        <tr>
+          <th>Project Title</th>
+          <th>Status</th>
+          <th>Priority</th>
+          <th>Milestone Progress</th>
+          <th>Team Allocation</th>
+          <th>Tasks</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of projects">
+          <td>
+            <div class="fw-bold text-dark">{{ p.name }}</div>
+            <div class="text-muted small"><span class="badge bg-secondary me-1">{{ p.code }}</span> {{ p.description }}</div>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="{'bg-success': p.status === 2, 'bg-warning text-dark': p.status === 1, 'bg-info': p.status === 4}">
+              {{ p.status === 2 ? 'Active' : p.status === 1 ? 'Planning' : 'Completed' }}
+            </span>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="{'bg-danger': p.priority === 4, 'bg-warning text-dark': p.priority === 3, 'bg-secondary': p.priority === 2}">
+              {{ p.priority === 4 ? 'Urgent' : p.priority === 3 ? 'High' : 'Medium' }}
+            </span>
+          </td>
+          <td style="min-width: 130px;">
+            <div class="d-flex justify-content-between text-muted small mb-1">
+              <span>{{ p.progressPercentage }}%</span>
+            </div>
+            <div class="progress" style="height: 6px;">
+              <div class="progress-bar bg-info" [style.width.%]="p.progressPercentage"></div>
+            </div>
+          </td>
+          <td>
+            <span class="badge bg-light text-dark border">{{ p.memberCount }} engineers</span>
+          </td>
+          <td>
+            <span class="badge bg-success-subtle text-success">{{ p.completedTaskCount }}/{{ p.taskCount }} done</span>
+          </td>
+          <td class="text-end">
+            <button class="btn btn-outline-primary btn-sm me-1" (click)="openMilestonesModal(p)" title="Project Milestones">
+              <i class="bi bi-flag"></i> Milestones
+            </button>
+            <button class="btn btn-outline-secondary btn-sm" (click)="openEditModal(p)">
+              <i class="bi bi-pencil"></i> Update
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Create Project Modal -->
+<div *ngIf="showCreateModal" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom modal-lg">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0">Initiate Department Project</h5>
+      <button type="button" class="btn-close" (click)="closeModals()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="row g-3">
+        <div class="col-md-8">
+          <label class="form-label">Project Title *</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.name" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Project Code *</label>
+          <input type="text" class="form-control text-uppercase" [(ngModel)]="formData.code" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Objectives / Description</label>
+          <textarea class="form-control" rows="2" [(ngModel)]="formData.description"></textarea>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Status</label>
+          <app-custom-select 
+            [options]="statusOptions" 
+            [(ngModel)]="formData.status" 
+            placeholder="Select Status">
+          </app-custom-select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Priority</label>
+          <app-custom-select 
+            [options]="priorityOptions" 
+            [(ngModel)]="formData.priority" 
+            placeholder="Select Priority">
+          </app-custom-select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Progress (%)</label>
+          <input type="number" class="form-control" [(ngModel)]="formData.progressPercentage" min="0" max="100" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Assign Team Members</label>
+          <div class="border rounded-3 p-2 d-flex flex-wrap gap-2" style="max-height: 120px; overflow-y: auto;">
+            <div *ngFor="let e of teamMembers" class="form-check form-check-inline m-0">
+              <button type="button" class="btn btn-sm" [ngClass]="isMemberSelected(e.id) ? 'btn-primary' : 'btn-outline-secondary'" (click)="toggleMember(e.id)">
+                <i class="bi" [class.bi-check]="isMemberSelected(e.id)" [class.bi-plus]="!isMemberSelected(e.id)"></i>
+                {{ e.fullName }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModals()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="saveProject()">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span> Create Project
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Project Modal -->
+<div *ngIf="showEditModal" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom modal-lg">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0">Update Project Status</h5>
+      <button type="button" class="btn-close" (click)="closeModals()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="row g-3">
+        <div class="col-md-8">
+          <label class="form-label">Project Title</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.name" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Project Code</label>
+          <input type="text" class="form-control text-uppercase" [(ngModel)]="formData.code" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Description</label>
+          <textarea class="form-control" rows="2" [(ngModel)]="formData.description"></textarea>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Status</label>
+          <app-custom-select 
+            [options]="statusOptions" 
+            [(ngModel)]="formData.status" 
+            placeholder="Select Status">
+          </app-custom-select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Priority</label>
+          <app-custom-select 
+            [options]="priorityOptions" 
+            [(ngModel)]="formData.priority" 
+            placeholder="Select Priority">
+          </app-custom-select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Progress Percentage (%)</label>
+          <input type="number" class="form-control" [(ngModel)]="formData.progressPercentage" min="0" max="100" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Team Members</label>
+          <div class="border rounded-3 p-2 d-flex flex-wrap gap-2" style="max-height: 120px; overflow-y: auto;">
+            <div *ngFor="let e of teamMembers" class="form-check form-check-inline m-0">
+              <button type="button" class="btn btn-sm" [ngClass]="isMemberSelected(e.id) ? 'btn-primary' : 'btn-outline-secondary'" (click)="toggleMember(e.id)">
+                <i class="bi" [class.bi-check]="isMemberSelected(e.id)" [class.bi-plus]="!isMemberSelected(e.id)"></i>
+                {{ e.fullName }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModals()">Cancel</button>
+      <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="updateProject()">
+        <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span> Update Project
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Project Milestones Modal (FR-14) -->
+<div *ngIf="showMilestonesModal && selectedProjectForMilestones" class="modal-backdrop-custom">
+  <div class="modal-dialog-custom" style="max-width: 650px;">
+    <div class="modal-header-custom">
+      <h5 class="modal-title fw-bold m-0 d-flex align-items-center gap-2">
+        <i class="bi bi-flag-fill text-primary"></i> Milestones: {{ selectedProjectForMilestones.name }}
+      </h5>
+      <button type="button" class="btn-close" (click)="closeModals()"></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="p-3 bg-light border rounded-3 mb-3">
+        <h6 class="fw-bold small text-uppercase text-muted mb-2">Add Milestone</h6>
+        <div class="row g-2">
+          <div class="col-md-7">
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="milestoneForm.title" placeholder="Milestone title (e.g. Beta Release)..." />
+          </div>
+          <div class="col-md-3">
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="milestoneForm.dueDate" />
+          </div>
+          <div class="col-md-2 d-grid">
+            <button type="button" class="btn btn-primary btn-sm" [disabled]="submitting" (click)="addMilestone()">Add</button>
+          </div>
+          <div class="col-md-12">
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="milestoneForm.description" placeholder="Optional description..." />
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="loadingMilestones" class="text-center py-4 text-muted small">Loading milestones...</div>
+      <div *ngIf="!loadingMilestones && milestones.length === 0" class="text-center py-4 text-muted small">
+        No milestones defined for this project yet.
+      </div>
+      <div *ngIf="!loadingMilestones && milestones.length > 0" class="list-group list-group-flush border rounded-3">
+        <div *ngFor="let m of milestones" class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-bold small text-dark">{{ m.title }}</div>
+            <div class="text-muted" style="font-size: 0.78rem;">
+              Due: {{ m.dueDate | date:'MMM d, y' }} &bull; {{ m.description || 'No description' }}
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-sm py-0 px-2" [ngClass]="{
+              'btn-success': m.status === 'Completed',
+              'btn-primary': m.status === 'InProgress',
+              'btn-outline-secondary': m.status === 'Pending'
+            }" (click)="cycleMilestoneStatus(m)" title="Click to toggle status">
+              {{ m.status }}
+            </button>
+            <button class="btn btn-outline-danger btn-sm py-0 px-2" (click)="deleteMilestone(m)">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-outline-secondary" (click)="closeModals()">Close</button>
+    </div>
+  </div>
+</div>
